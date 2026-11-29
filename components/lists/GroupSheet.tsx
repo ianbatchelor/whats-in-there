@@ -1,5 +1,6 @@
 "use client";
 
+import { EmailFirst, useIsTrial } from "@/components/account/AddEmail";
 import { PeopleLink } from "@/components/common/PeopleLink";
 import { useEffect, useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
@@ -32,6 +33,7 @@ export function GroupSheet({
   onChanged: () => void;
   onLeft: () => void;
 }) {
+  const trial = useIsTrial();
   const isOwner = list.owner === me;
   // The link itself is only known right after making it; afterwards we only know one is out.
   const [token, setToken] = useState<string | null>(null);
@@ -125,6 +127,9 @@ export function GroupSheet({
 
   return (
     <Sheet open={open} onClose={onClose} title={isOwner ? "Invite people" : "The group"}>
+      {trial && isOwner ? (
+        <EmailFirst what="invite people to this list" />
+      ) : (
       <div className="flex flex-col gap-4">
         {isOwner ? (
           <>
@@ -198,6 +203,7 @@ export function GroupSheet({
           </Button>
         ) : null}
       </div>
+      )}
     </Sheet>
   );
 }

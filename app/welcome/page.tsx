@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Session } from "@supabase/supabase-js";
 import { AuthGate } from "@/components/AuthGate";
+import { isTrial } from "@/lib/account";
 import { supabase } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/supabase/errors";
 import { familiesOf, loadMemberships, rememberHousehold } from "@/lib/household";
@@ -45,7 +46,7 @@ function Welcome({ session }: { session: Session }) {
       .select("display_name")
       .eq("user_id", session.user.id)
       .maybeSingle()
-      .then(({ data }) => data && setName((n) => n || (data.display_name as string)));
+      .then(({ data }) => data && !isTrial(session) && setName((n) => n || (data.display_name as string)));
     loadMemberships(session.user.id)
       .then((m) => setFamily(familiesOf(m)[0]?.name ?? null))
       .catch(() => {});
@@ -55,15 +56,19 @@ function Welcome({ session }: { session: Session }) {
     loadSharedWithMe()
       .then(setShared)
       .catch(() => {});
-  }, [router, session.user.id]);
+  }, [router, session]);
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!name.trim()) return setError("Tell us what to call you.");
+    // Someone trying it without an account needn't give a name (they can add one later, before sharing).
+    const guest = isTrial(session);
+    if (!name.trim() && !guest) return setError("Tell us what to call you.");
     setBusy(true);
     const sb = supabase();
-    const { error: pErr } = await sb.from("profiles").update({ display_name: name.trim().slice(0, 60) }).eq("user_id", session.user.id);
+    const { error: pErr } = name.trim()
+      ? await sb.from("profiles").update({ display_name: name.trim().slice(0, 60) }).eq("user_id", session.user.id)
+      : { error: null };
     if (pErr) {
       setBusy(false);
       return setError(friendlyError(pErr));
@@ -87,7 +92,13 @@ function Welcome({ session }: { session: Session }) {
         </Link>
       ) : null}
       <form onSubmit={create} className="flex flex-col gap-4">
-        <Field label="Your name" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
+        <Field
+          label={isTrial(session) ? "Your name (optional)" : "Your name"}
+          autoComplete="given-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={60}
+        />
         <Field
           label="Household name"
           placeholder="Our House"

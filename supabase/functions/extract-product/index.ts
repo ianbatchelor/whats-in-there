@@ -35,6 +35,7 @@ const MODEL = "claude-haiku-5-5";
 const PER_HOUSEHOLD_PER_DAY = 50;
 const PER_USER_PER_MINUTE = 6;
 const PER_USER_PER_MONTH = 300; // calls, not items: one add can be 2 or 3 calls (front, then front and back)
+const TRIAL_PER_MONTH = 60; // people trying the app without an account (anonymous sign-ins are free to make)
 const MAX_BYTES = 8 * 1024 * 1024;
 const MAX_PHOTOS = 3;
 const MAX_ITEMS = 150;
@@ -247,7 +248,7 @@ Deno.serve(async (req) => {
     p_image_path: imagePath,
     p_model: MODEL,
     p_per_user_minute: PER_USER_PER_MINUTE,
-    p_per_user_month: PER_USER_PER_MONTH,
+    p_per_user_month: user.is_anonymous ? TRIAL_PER_MONTH : PER_USER_PER_MONTH,
     p_per_household_day: PER_HOUSEHOLD_PER_DAY,
   });
   const slot = Array.isArray(reserved) ? reserved[0] : reserved;
