@@ -1,5 +1,6 @@
 "use client";
 
+import { EmailFirst, useIsTrial } from "@/components/account/AddEmail";
 import { PeopleLink } from "@/components/common/PeopleLink";
 import { useEffect, useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
@@ -43,6 +44,7 @@ export function WhoUsesSheet({
   onChanged: () => void;
   onLeft: () => void;
 }) {
+  const trial = useIsTrial();
   const [token, setToken] = useState<string | null>(null);
   const [expires, setExpires] = useState<string | null | undefined>(undefined);
   const [busy, setBusy] = useState<string | null>(null);
@@ -187,6 +189,9 @@ export function WhoUsesSheet({
 
   return (
     <Sheet open={open} onClose={onClose} title="Who else uses this?">
+      {trial ? (
+        <EmailFirst what="let someone else use this place" />
+      ) : (
       <div className="flex flex-col gap-4">
         <p className="text-[15px] text-mute">
           Let in someone who doesn&apos;t live here, like a grown-up child who keeps food in your freezer. They see {place.name} and the boxes
@@ -284,6 +289,7 @@ export function WhoUsesSheet({
         {error ? <Notice>{error}</Notice> : null}
         <PeopleLink />
       </div>
+      )}
     </Sheet>
   );
 }

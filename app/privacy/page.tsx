@@ -19,7 +19,7 @@ export default function PrivacyPage() {
 
       <h2>What we store</h2>
       <ul>
-        <li><b>Your email address</b>, only to send you sign-in codes. We don&apos;t send marketing emails.</li>
+        <li><b>Your email address</b>, only to send you sign-in codes. We don&apos;t send marketing emails. If you try the app without an account, we have no email for you until you add one.</li>
         <li><b>The name you choose</b>, shown to the people in your households.</li>
         <li>
           <b>Your households and what&apos;s in them</b>: places, the things you add (names, amounts, dates, brands, notes, wine tasting notes), photos

@@ -53,10 +53,16 @@ export const HELP_TOPICS: HelpTopic[] = [
     group: "Getting started",
     title: "Signing in",
     body: (
+      <>
       <p>
         Enter your email and we send you a code. There&apos;s no password to remember. If the code doesn&apos;t arrive within a
         minute, check your spam folder, then tap <b>Send a new code</b>.
       </p>
+      <p>
+        You can also tap <b>Try it without an account</b>. Everything works, kept for that phone only. To share with family or use
+        another phone, add your email on <b>People</b>, under <b>Your account</b>. Nothing you&apos;ve added is lost.
+      </p>
+      </>
     ),
   },
   {
