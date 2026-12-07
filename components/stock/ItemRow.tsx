@@ -247,12 +247,15 @@ export function ItemRow({
           <span className="block truncate text-[15px] font-semibold">
             <Highlight text={title} match={highlight} />
           </span>
-          <span className="mt-0.5 flex items-center gap-2">
+          {/* When a badge leaves too little room, the detail drops to its own line rather than being cut to a letter. */}
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <StatusPill item={item} className="lg:hidden" />
             {item.lentTo ? <LentPill item={item} className={place ? "max-w-[60%]" : "max-w-full"} /> : null}
-            <span className="min-w-0 truncate text-[13px] text-mute">
-              <Highlight text={context} match={brandFirst ? highlight : undefined} />
-            </span>
+            {context ? (
+              <span className="min-w-[5rem] max-w-full flex-1 truncate text-[13px] text-mute">
+                <Highlight text={context} match={brandFirst ? highlight : undefined} />
+              </span>
+            ) : null}
           </span>
         </span>
         {addedBy !== undefined ? (

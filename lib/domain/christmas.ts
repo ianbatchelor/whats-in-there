@@ -68,11 +68,11 @@ export function presentProgress(
   });
 }
 
-/** One line for a person's row: "You're getting 1 · 2 of 5 taken", "No ideas yet". */
+/** One line for a person's row: "You're getting 1 · 3 of 5 still free", "No ideas yet". Worded like Home's Christmas card. */
 export function progressLine(p: PersonPresents, own: boolean): string {
   if (own) return p.ideas === 0 ? "Add some ideas so people know what to get you" : `${p.ideas} ${p.ideas === 1 ? "idea" : "ideas"} on your list`;
   if (p.ideas === 0) return "No ideas yet";
-  const parts = [p.yours > 0 ? `You're getting ${p.yours}` : null, `${p.taken} of ${p.ideas} taken`];
+  const parts = [p.yours > 0 ? `You're getting ${p.yours}` : null, `${p.ideas - p.taken} of ${p.ideas} still free`];
   return parts.filter(Boolean).join(" · ");
 }
 
