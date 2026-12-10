@@ -25,7 +25,7 @@ export const SUPPORT_EMAIL = "seewhatsinhere@findthecool.com"; // an ImprovMX al
  * a number like "6739123456"). While it is empty, sticker pages say "Coming soon to the App Store" and
  * there is no Smart App Banner. Setting it switches on the App Store button and the banner.
  */
-export const APP_STORE_ID = "";
+export const APP_STORE_ID = "6834474193";
 
 /** The App Store page for the app, or null while it isn't on the public App Store yet. */
 export function appStoreUrl(id: string = APP_STORE_ID): string | null {
