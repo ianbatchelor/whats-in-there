@@ -81,6 +81,12 @@ export default function PrivacyPage() {
         its name, the organiser&apos;s name and how many books and people it has. Links last 7 days. A Book Club holds up to 50 people.
         When you leave, or the organiser removes you, the books you shared come off its shelf straight away; they stay on your own shelves.
       </p>
+      <p>
+        If you ask to borrow a book in a Book Club, the people who look after that bookshelf see your first name, the book and any note
+        you write. If they say yes, the book shows as lent to you by name on their shelf, and you both see the loan. We keep requests and
+        loans so both sides can see them, and send a phone notification for a request, an answer and a return (the owner confirms when a book is home), plus one reminder a month
+        into a loan. Nobody else in the club sees who asked for what.
+      </p>
 
       <h2>Present and book lists you share</h2>
       <p>

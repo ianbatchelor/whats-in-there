@@ -11,8 +11,10 @@ import { EmailFirst, useIsTrial } from "@/components/account/AddEmail";
 import { useHousehold } from "@/lib/hooks/useHousehold";
 import { useQueryParam } from "@/lib/hooks/useQueryParam";
 import { friendlyError } from "@/lib/supabase/errors";
-import { clubLine, type BookClub } from "@/lib/domain/bookClubs";
-import { createClub, loadClubs } from "@/lib/bookClubs";
+import { clubLine, type BookClub, type Loan } from "@/lib/domain/bookClubs";
+import { createClub, loadClubs, loadLoans } from "@/lib/bookClubs";
+import { LoansPanel } from "@/components/bookClubs/LoansPanel";
+import { Toast, type ToastData } from "@/components/ui/Toast";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
@@ -31,6 +33,8 @@ function BookClubs({ session }: { session: Session }) {
   const { error, setError } = useHousehold(session, { optional: true });
   const said = useQueryParam("said");
   const [clubs, setClubs] = useState<BookClub[] | null>(null);
+  const [loans, setLoans] = useState<Loan[]>([]);
+  const [toast, setToast] = useState<ToastData | null>(null);
   const [starting, setStarting] = useState(false);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -38,7 +42,9 @@ function BookClubs({ session }: { session: Session }) {
 
   const refresh = useCallback(async () => {
     try {
-      setClubs(await loadClubs());
+      const [c, l] = await Promise.all([loadClubs(), loadLoans().catch(() => [] as Loan[])]);
+      setClubs(c);
+      setLoans(l);
     } catch (e) {
       setError(friendlyError(e));
       setClubs([]);
@@ -80,6 +86,14 @@ function BookClubs({ session }: { session: Session }) {
       />
       {said ? <Notice tone="success">{said.slice(0, 200)}</Notice> : null}
       {error ? <Notice>{error}</Notice> : null}
+      <LoansPanel
+        loans={loans}
+        showClub={(clubs?.length ?? 0) > 1}
+        onChanged={(message) => {
+          setToast((t) => ({ id: (t?.id ?? 0) + 1, message }));
+          refresh();
+        }}
+      />
       {!clubs ? (
         <HouseholdLoading />
       ) : clubs.length === 0 ? (
@@ -149,6 +163,7 @@ function BookClubs({ session }: { session: Session }) {
           </form>
         )}
       </Sheet>
+      <Toast toast={toast} onDone={() => setToast(null)} />
     </AppShell>
   );
 }

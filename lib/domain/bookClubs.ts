@@ -29,7 +29,57 @@ export type ClubBook = {
   rating: number | null;
   review: string | null;
   sharedAt: string;
+  /** Your own open request for it, if any: asked, or yes (you have it or it's on its way). */
+  myRequest: string | null;
+  myStatus: "asked" | "yes" | null;
+  /** It's lent to you right now. */
+  withMe: boolean;
 };
+
+export type LoanStatus = "asked" | "yes" | "no" | "cancelled" | "returned";
+
+/** A request or loan you're part of: for a book of yours ("owner") or one you asked for ("borrower"). */
+export type Loan = {
+  id: string;
+  clubId: string;
+  clubName: string;
+  itemId: string;
+  title: string;
+  author: string | null;
+  coverId: number | null;
+  side: "owner" | "borrower";
+  /** The other person's first name. */
+  otherName: string;
+  message: string | null;
+  status: LoanStatus;
+  createdAt: string;
+  answeredAt: string | null;
+  returnedAt: string | null;
+  lentOn: string | null;
+  /** The borrower has said it's back; the owner's side still has to confirm. */
+  givenBackAt: string | null;
+};
+
+/** The loans worth showing, in the order they matter: requests to answer, books you have, books out, your asks, then recent history. */
+export function sortLoans(loans: Loan[]): { toAnswer: Loan[]; borrowed: Loan[]; lentOut: Loan[]; asked: Loan[]; done: Loan[] } {
+  return {
+    toAnswer: loans.filter((l) => l.side === "owner" && l.status === "asked"),
+    borrowed: loans.filter((l) => l.side === "borrower" && l.status === "yes"),
+    lentOut: loans.filter((l) => l.side === "owner" && l.status === "yes").sort((a, b) => Number(!!b.givenBackAt) - Number(!!a.givenBackAt)),
+    asked: loans.filter((l) => l.side === "borrower" && l.status === "asked"),
+    done: loans.filter((l) => l.status === "no" || l.status === "returned"),
+  };
+}
+
+/** "since 3 Dec", or "for over a month" once it's been 30 days. No due dates. */
+export function loanSince(lentOn: string | null, today: Date = new Date()): string {
+  if (!lentOn) return "";
+  const since = new Date(`${lentOn}T12:00:00`);
+  const days = Math.floor((today.getTime() - since.getTime()) / 86_400_000);
+  if (days >= 30) return "for over a month";
+  if (days <= 0) return "since today";
+  return `since ${since.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
+}
 
 export const MAX_CLUB_PEOPLE = 50;
 

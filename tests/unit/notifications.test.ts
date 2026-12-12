@@ -20,6 +20,15 @@ const due = (over: Partial<Due>): Due => ({
 });
 
 describe("notification wording", () => {
+  it("says Book Club news as written, under the club's name", () => {
+    const one = message(due({ target_kind: "book_club", target_id: "c1", list_title: "Thursday readers", list_kind: "book_club", things: ["Gus asked to borrow Rebecca"] }));
+    expect(one.title).toBe("Thursday readers");
+    expect(one.body).toBe("Gus asked to borrow Rebecca");
+    expect(one.url).toBe("/book-clubs/");
+    const many = message(due({ target_kind: "book_club", list_title: "Thursday readers", total: 3, things: ["Gus asked to borrow Rebecca", "Hal asked to borrow Dune"] }));
+    expect(many.body).toBe("Gus asked to borrow Rebecca, and 2 more");
+  });
+
   it("names one new present idea", () => {
     const m = message(due({}));
     expect(m.title).toBe("Michele's wish list");
