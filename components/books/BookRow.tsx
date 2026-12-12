@@ -1,6 +1,7 @@
 import type { WishIdea } from "@/lib/domain/presents";
 import { BOOK_LOOK } from "@/lib/domain/books";
-import { IconBook, IconCheck, IconStar } from "@/components/ui/icons";
+import Link from "next/link";
+import { IconBook, IconCheck, IconPeople, IconStar } from "@/components/ui/icons";
 import { BookCover } from "./Book";
 
 export type ClaimView = { byMe: boolean; name: string; fromLink: boolean };
@@ -23,7 +24,10 @@ export function BookRow({
   onUnclaim,
   onOpen,
   onGotIt,
+  inClub = null,
 }: {
+  /** Someone in your Book Clubs has it: "Priya has it in Thursday readers", and where to look. */
+  inClub?: { line: string; href: string } | null;
   book: WishIdea;
   mine: boolean;
   busy: boolean;
@@ -52,6 +56,12 @@ export function BookRow({
           {book.author ? <span className="text-[14px] leading-snug text-mute">{book.author}</span> : null}
           {book.note ? <span className="line-clamp-2 text-[13.5px] leading-snug text-mute">{book.note}</span> : null}
         </button>
+        {inClub ? (
+          <Link href={inClub.href} className="inline-flex w-fit items-center gap-1 rounded-full bg-plum-bg px-2 py-0.5 text-[12.5px] font-semibold text-plum">
+            <IconPeople className="size-3.5 shrink-0" />
+            <span className="truncate">{inClub.line}</span>
+          </Link>
+        ) : null}
         {book.favourite || owned || alsoWanted.length || addedBy || suggestedBy ? (
           <span className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[12.5px]">
             {book.favourite ? (

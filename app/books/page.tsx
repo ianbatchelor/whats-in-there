@@ -14,6 +14,8 @@ import { cleanLink, firstName, linkLabel, linkProblem, people, type Person, type
 import { BOOK_LOOK, BOOK_SORTS, findOwned, matchKey, sortBooks, wantsToRead, type BookSort } from "@/lib/domain/books";
 import { loadOwnedNames, lookUpIsbn, readBarcode, type FoundBook, type OwnedBook } from "@/lib/books";
 import { loadPlaces, type Place } from "@/lib/household";
+import { loadCatalogue } from "@/lib/bookClubs";
+import { clubHasLine, type CatalogueBook } from "@/lib/domain/bookClubs";
 import { addItem, undo } from "@/lib/stock";
 import { Notice } from "@/components/ui/Notice";
 import { EmptyNote } from "@/components/ui/EmptyNote";
@@ -39,6 +41,7 @@ function BookWishLists({ session }: { session: Session }) {
   const [data, setData] = useState<Presents | null>(null);
   const [owned, setOwned] = useState<OwnedBook[]>([]);
   const [places, setPlaces] = useState<Place[]>([]);
+  const [catalogue, setCatalogue] = useState<CatalogueBook[]>([]);
   const [chosen, setChosen] = useState<string | null>(null);
   const [sort, setSort] = useState<BookSort>("wanted");
   const [busy, setBusy] = useState<string | null>(null);
@@ -63,9 +66,14 @@ function BookWishLists({ session }: { session: Session }) {
   // What's already on the shelves, to spot books you have. Not needed to show the list.
   const refreshShelves = useCallback(async () => {
     if (!current) return;
-    const [o, p] = await Promise.all([loadOwnedNames(current.householdId).catch(() => []), loadPlaces(current.householdId).catch(() => [])]);
+    const [o, p, c] = await Promise.all([
+      loadOwnedNames(current.householdId).catch(() => []),
+      loadPlaces(current.householdId).catch(() => []),
+      loadCatalogue(),
+    ]);
     setOwned(o);
     setPlaces(p);
+    setCatalogue(c);
   }, [current]);
 
   useEffect(() => {
@@ -115,6 +123,14 @@ function BookWishLists({ session }: { session: Session }) {
   const ownedIn = (title: string) => {
     const o = findOwned(title, owned);
     return o ? (placeName.get(o.locationId) ?? "your home") : null;
+  };
+  // Who in your Book Clubs has it, by title.
+  const inClub = (title: string) => {
+    const key = matchKey(title);
+    if (key.length < 2) return null;
+    const found = catalogue.filter((c) => matchKey(c.title) === key);
+    const line = clubHasLine(found);
+    return line ? { line, href: found.length && new Set(found.map((f) => f.clubId)).size === 1 ? `/book-club/?id=${found[0]!.clubId}` : "/book-clubs/" } : null;
   };
   // Who else in the house wants the same book.
   const alsoWanted = (book: WishIdea) => {
@@ -415,6 +431,7 @@ function BookWishLists({ session }: { session: Session }) {
                           addedBy={b.addedBy && b.addedBy !== person.userId ? who(b.addedBy) : null}
                           suggestedBy={b.suggestedBy}
                           owned={ownedIn(b.title)}
+                          inClub={inClub(b.title)}
                           alsoWanted={alsoWanted(b)}
                           claim={c ? { byMe: c.claimedBy === me, name: c.claimedName ?? who(c.claimedBy), fromLink: !c.claimedBy } : null}
                           onClaim={() => claim(b)}
