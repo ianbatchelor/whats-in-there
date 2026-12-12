@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="false"
@@ -15,6 +16,7 @@
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
+            android:screenOrientation="portrait"
             android:exported="true">
 
             <intent-filter>
@@ -22,6 +24,26 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Sticker, QR and invitation links open the app (Android App Links). Google checks
+                 https://seewhatsinhere.com/.well-known/assetlinks.json before it trusts them. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="seewhatsinhere.com" />
+                <data android:pathPrefix="/l/" />
+                <data android:pathPrefix="/invite/" />
+                <data android:pathPrefix="/join/" />
+                <data android:pathPrefix="/join-place/" />
+                <data android:pathPrefix="/join-club/" />
+            </intent-filter>
+
+            <!-- Tapping a written NFC sticker opens the place straight away, with no "open with" question. -->
+            <intent-filter>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="https" android:host="seewhatsinhere.com" android:pathPrefix="/l/" />
+            </intent-filter>
         </activity>
 
         <provider
@@ -33,9 +55,30 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+
+        <!-- Notifications: the small white icon in the status bar, its colour, and the channel used
+             if a message names none. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_notify" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/brand_forest" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="updates" />
     </application>
 
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Taking a label photo. Asked for the first time someone scans. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Android 13 and later ask before showing notifications. Asked when someone turns on a bell. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- No ads or tracking: keep Google's advertising id out even if a library asks for it. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+
+    <!-- Phones without a camera can still install the app and type things in. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 </manifest>

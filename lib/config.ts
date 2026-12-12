@@ -31,3 +31,14 @@ export const APP_STORE_ID = "6834474193";
 export function appStoreUrl(id: string = APP_STORE_ID): string | null {
   return /^\d+$/.test(id) ? `https://apps.apple.com/app/id${id}` : null;
 }
+
+/**
+ * Whether the Android app is on the public Google Play store. Set it to true once Google approves the
+ * production release (not while it's only in closed testing), and sticker pages show a Google Play button.
+ */
+export const PLAY_STORE_LIVE = false;
+
+/** The Google Play page for the app, or null while it isn't public yet. */
+export function playStoreUrl(live: boolean = PLAY_STORE_LIVE): string | null {
+  return live ? "https://play.google.com/store/apps/details?id=com.seewhatsinhere.app" : null;
+}
