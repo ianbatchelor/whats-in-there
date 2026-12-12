@@ -209,7 +209,7 @@ function Club({ session }: { session: Session }) {
                   busy={rowBusy === b.itemId}
                   onAsk={() => setAsking(b)}
                   onWithdraw={b.myRequest ? () => rowAct(b, () => cancelBorrow(b.myRequest!), "Request withdrawn.") : undefined}
-                  onGiveBack={b.myRequest ? () => rowAct(b, () => giveBack(b.myRequest!), `Thanks. We've told ${b.ownerName} it's back.`) : undefined}
+                  onGiveBack={b.myRequest ? () => rowAct(b, () => giveBack(b.myRequest!), `Thanks. We've asked ${b.ownerName} to confirm it's home.`) : undefined}
                 />
               ))}
             </ul>

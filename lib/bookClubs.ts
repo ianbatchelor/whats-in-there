@@ -90,6 +90,16 @@ export async function giveBack(requestId: string): Promise<void> {
   await call("give_back", { p_request: requestId });
 }
 
+/** The owner's side agrees the book is home. */
+export async function confirmBack(requestId: string): Promise<void> {
+  await call("confirm_back", { p_request: requestId });
+}
+
+/** The owner's side hasn't got it back yet: the borrower's "Given back" is undone. */
+export async function notBackYet(requestId: string): Promise<void> {
+  await call("not_back_yet", { p_request: requestId });
+}
+
 /** Requests and loans you're part of, on either side. Empty until borrowing is in the database. */
 export async function loadLoans(): Promise<Loan[]> {
   const { data, error } = await supabase().rpc("my_loans");
@@ -113,6 +123,7 @@ export async function loadLoans(): Promise<Loan[]> {
     answeredAt: (r.answered_at as string | null) ?? null,
     returnedAt: (r.returned_at as string | null) ?? null,
     lentOn: (r.lent_on as string | null) ?? null,
+    givenBackAt: (r.given_back_at as string | null | undefined) ?? null,
   }));
 }
 

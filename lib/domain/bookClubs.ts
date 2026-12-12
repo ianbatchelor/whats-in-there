@@ -56,6 +56,8 @@ export type Loan = {
   answeredAt: string | null;
   returnedAt: string | null;
   lentOn: string | null;
+  /** The borrower has said it's back; the owner's side still has to confirm. */
+  givenBackAt: string | null;
 };
 
 /** The loans worth showing, in the order they matter: requests to answer, books you have, books out, your asks, then recent history. */
@@ -63,7 +65,7 @@ export function sortLoans(loans: Loan[]): { toAnswer: Loan[]; borrowed: Loan[]; 
   return {
     toAnswer: loans.filter((l) => l.side === "owner" && l.status === "asked"),
     borrowed: loans.filter((l) => l.side === "borrower" && l.status === "yes"),
-    lentOut: loans.filter((l) => l.side === "owner" && l.status === "yes"),
+    lentOut: loans.filter((l) => l.side === "owner" && l.status === "yes").sort((a, b) => Number(!!b.givenBackAt) - Number(!!a.givenBackAt)),
     asked: loans.filter((l) => l.side === "borrower" && l.status === "asked"),
     done: loans.filter((l) => l.status === "no" || l.status === "returned"),
   };

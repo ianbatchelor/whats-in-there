@@ -84,7 +84,7 @@ export default function PrivacyPage() {
       <p>
         If you ask to borrow a book in a Book Club, the people who look after that bookshelf see your first name, the book and any note
         you write. If they say yes, the book shows as lent to you by name on their shelf, and you both see the loan. We keep requests and
-        loans so both sides can see them, and send a phone notification for a request, an answer and a return, plus one reminder a month
+        loans so both sides can see them, and send a phone notification for a request, an answer and a return (the owner confirms when a book is home), plus one reminder a month
         into a loan. Nobody else in the club sees who asked for what.
       </p>
 

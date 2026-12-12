@@ -82,14 +82,27 @@ select tests.ok((select count(*) = 1 from public.notify_events where recipient =
 select tests.ok((select count(*) >= 1 from public.notifications_due(interval '0 seconds') where target_kind = 'book_club' and list_title = 'Loan club'), 'the sender names the club');
 set role authenticated;
 
--- Gus gives it back. The loan closes and Fay's shelf shows it home.
+-- Gus says he's given it back. It stays lent until Fay's side confirms.
 select tests.login(:gus);
 select public.give_back((select v::uuid from tests.vars where k = 'ln_req'));
+select tests.ok((select status = 'yes' and given_back_at is not null from public.my_loans() where title = 'Rebecca'), 'Gus has said it''s back');
 reset role;
-select tests.ok((select lent_to is null and lent_to_user is null from public.stock_items where product_name = 'Rebecca'), 'given back');
+select tests.ok((select lent_to = 'Gus' and lent_to_user = :gus from public.stock_items where product_name = 'Rebecca'), 'but it stays lent until the owner agrees');
+select tests.ok((select count(*) = 1 from public.notify_events where recipient = :fay and what = 'Gus says Rebecca is back. Tap to confirm'), 'Fay is asked to confirm');
 set role authenticated;
+select tests.fails($$select public.confirm_back((select v::uuid from tests.vars where k = 'ln_req'))$$, 'not_found', 'Gus can''t confirm it himself');
+
+-- Fay says not yet; Gus says again; then Fay confirms.
+select tests.login(:fay);
+select public.not_back_yet((select v::uuid from tests.vars where k = 'ln_req'));
+select tests.ok((select given_back_at is null from public.my_loans() where id = (select v::uuid from tests.vars where k = 'ln_req')), 'Fay can say it isn''t back yet');
 select tests.login(:gus);
-select tests.ok((select status = 'returned' from public.my_loans() where title = 'Rebecca'), 'Gus sees it returned');
+select public.give_back((select v::uuid from tests.vars where k = 'ln_req'));
+select tests.login(:fay);
+select public.confirm_back((select v::uuid from tests.vars where k = 'ln_req'));
+select tests.ok((select lent_to is null and lent_to_user is null from public.stock_items where product_name = 'Rebecca'), 'Fay confirms: it''s home');
+select tests.ok((select status = 'returned' from public.my_loans() where id = (select v::uuid from tests.vars where k = 'ln_req')), 'the loan is closed');
+select tests.login(:gus);
 select tests.fails($$select public.give_back((select v::uuid from tests.vars where k = 'ln_req'))$$, 'not_found', 'only once');
 
 -- The owner's own "It's back" closes a loan too.

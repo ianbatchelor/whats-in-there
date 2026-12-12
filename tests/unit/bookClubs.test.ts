@@ -57,7 +57,7 @@ describe("borrowing", () => {
   const loan = (over: Partial<Loan>): Loan => ({
     id: "r", clubId: "c", clubName: "Club", itemId: "i", title: "Dune", author: null, coverId: null,
     side: "owner", otherName: "Gus", message: null, status: "asked",
-    createdAt: "2026-12-01T10:00:00Z", answeredAt: null, returnedAt: null, lentOn: null, ...over,
+    createdAt: "2026-12-01T10:00:00Z", answeredAt: null, returnedAt: null, lentOn: null, givenBackAt: null, ...over,
   });
 
   it("sorts requests to answer, books borrowed, books out, asks and history", () => {

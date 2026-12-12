@@ -5,7 +5,7 @@ import { BookCover } from "@/components/books/Book";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { friendlyError } from "@/lib/supabase/errors";
-import { answerBorrow, cancelBorrow, giveBack } from "@/lib/bookClubs";
+import { answerBorrow, cancelBorrow, confirmBack, giveBack, notBackYet } from "@/lib/bookClubs";
 import { loanSince, sortLoans, type Loan } from "@/lib/domain/bookClubs";
 
 /**
@@ -76,15 +76,38 @@ export function LoansPanel({ loans, showClub, onChanged }: { loans: Loan[]; show
         ),
       )}
       {section("Books you've borrowed", borrowed, (l) =>
-        row(
-          l,
-          `From ${l.otherName} ${loanSince(l.lentOn)}${club(l)}`,
-          <Button variant="ghost" onClick={() => act(`${l.id}:back`, () => giveBack(l.id), `Thanks. We've told ${l.otherName} it's back.`)} busy={busy === `${l.id}:back`} className="min-h-10 px-4 text-[14px]">
-            Given back
-          </Button>,
-        ),
+        l.givenBackAt
+          ? row(l, `You've said it's back. Waiting for ${l.otherName} to confirm${club(l)}`, null)
+          : row(
+              l,
+              `From ${l.otherName} ${loanSince(l.lentOn)}${club(l)}`,
+              <Button variant="ghost" onClick={() => act(`${l.id}:back`, () => giveBack(l.id), `Thanks. We've asked ${l.otherName} to confirm it's home.`)} busy={busy === `${l.id}:back`} className="min-h-10 px-4 text-[14px]">
+                Given back
+              </Button>,
+            ),
       )}
-      {section("Your books that are out", lentOut, (l) => row(l, `With ${l.otherName} ${loanSince(l.lentOn)}${club(l)}. Tap "It's back" on the book when it's home.`, null))}
+      {section("Your books that are out", lentOut, (l) =>
+        l.givenBackAt
+          ? row(
+              l,
+              `${l.otherName} says it's back${club(l)}. Is it home?`,
+              <>
+                <Button onClick={() => act(`${l.id}:ok`, () => confirmBack(l.id), `${l.title} is back home.`)} busy={busy === `${l.id}:ok`} className="min-h-10 px-4 text-[14px]">
+                  Yes, it&apos;s back
+                </Button>
+                <Button variant="ghost" onClick={() => act(`${l.id}:not`, () => notBackYet(l.id), `We've told ${l.otherName} it isn't back yet.`)} busy={busy === `${l.id}:not`} className="min-h-10 px-4 text-[14px]">
+                  Not yet
+                </Button>
+              </>,
+            )
+          : row(
+              l,
+              `With ${l.otherName} ${loanSince(l.lentOn)}${club(l)}`,
+              <Button variant="ghost" onClick={() => act(`${l.id}:ok`, () => confirmBack(l.id), `${l.title} is back home.`)} busy={busy === `${l.id}:ok`} className="min-h-10 px-4 text-[14px]">
+                It&apos;s back
+              </Button>,
+            ),
+      )}
       {section("You've asked for", asked, (l) =>
         row(
           l,
