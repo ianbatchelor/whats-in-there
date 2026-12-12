@@ -32,4 +32,5 @@ export const KEYS = {
   lastList: "wit.lastList",
   tips: "wit.tips",
   pushToken: "wit.pushToken",
+  homeLayout: "wit.homeLayout",
 } as const;

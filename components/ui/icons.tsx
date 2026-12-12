@@ -20,6 +20,9 @@ export const IconMinus = ({ className }: P) => svg(<path d="M5 12h14" />, classN
 export const IconPlus = ({ className }: P) => svg(<path d="M12 5v14M5 12h14" />, className);
 export const IconChevronLeft = ({ className }: P) => svg(<path d="m15 5-7 7 7 7" />, className);
 export const IconChevronRight = ({ className }: P) => svg(<path d="m9 5 7 7-7 7" />, className);
+export const IconChevronUp = ({ className }: P) => svg(<path d="m5 15 7-7 7 7" />, className);
+export const IconChevronDown = ({ className }: P) => svg(<path d="m5 9 7 7 7-7" />, className);
+export const IconSliders = ({ className }: P) => svg(<><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></>, className);
 export const IconCopy = ({ className }: P) => svg(<><rect x="8" y="8" width="12" height="12" rx="2.5" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></>, className);
 export const IconCheck = ({ className }: P) => svg(<path d="m5 12.5 4.5 4.5L19 7.5" />, className);
 export const IconUndo = ({ className }: P) => svg(<path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />, className);
