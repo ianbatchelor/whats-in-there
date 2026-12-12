@@ -19,6 +19,10 @@ export type Place = {
   parentId?: string | null;
   /** How many boxes or shelves are inside it (Home only). */
   boxCount?: number;
+  /** The person it belongs to; null or missing when it's everyone's at home. */
+  ownerId?: string | null;
+  /** Hidden from everyone else at home ("Only me"). */
+  onlyOwner?: boolean;
 };
 
 /**
@@ -26,6 +30,8 @@ export type Place = {
  * deployed before the migration is run). Places then load without photos and the option is hidden.
  */
 let coverPhotos = true;
+/** False once the database turns out not to have place owners yet (same reason as above). */
+let placeOwners = true;
 export function coverPhotosAvailable(): boolean {
   return coverPhotos;
 }
@@ -37,9 +43,10 @@ function missingColumn(error: { code?: string } | null): boolean {
 /** One place by id, or null when it's gone or not yours. */
 export async function loadPlace(locationId: string): Promise<(Omit<Place, "itemCount"> & { householdId: string }) | null> {
   const run = (cols: string) => supabase().from("storage_locations").select(cols).eq("id", locationId).is("archived_at", null).maybeSingle();
-  let res = await run(`id, name, type, household_id, parent_id${coverPhotos ? ", image_path" : ""}`);
+  let res = await run(`id, name, type, household_id, parent_id${placeOwners ? ", owner, only_owner" : ""}${coverPhotos ? ", image_path" : ""}`);
   if (missingColumn(res.error)) {
     coverPhotos = false;
+    placeOwners = false;
     res = await run("id, name, type, household_id, parent_id");
   }
   if (res.error) throw res.error;
@@ -52,7 +59,21 @@ export async function loadPlace(locationId: string): Promise<(Omit<Place, "itemC
     householdId: d.household_id as string,
     imagePath: (d.image_path as string | null) ?? null,
     parentId: (d.parent_id as string | null) ?? null,
+    ownerId: (d.owner as string | null) ?? null,
+    onlyOwner: d.only_owner === true,
   };
+}
+
+/** Hides a place of yours from everyone else at home, or shows it again. */
+export async function setPlacePrivate(locationId: string, hidden: boolean): Promise<void> {
+  const { error } = await supabase().rpc("set_place_private", { p_location: locationId, p_private: hidden });
+  if (error) throw error;
+}
+
+/** Says whose a place is (null: everyone at home). Boxes follow the place they're in. */
+export async function setPlaceOwner(locationId: string, ownerId: string | null): Promise<void> {
+  const { error } = await supabase().rpc("set_place_owner", { p_location: locationId, p_owner: ownerId });
+  if (error) throw error;
 }
 
 export async function loadMemberships(userId: string): Promise<Membership[]> {
@@ -125,9 +146,10 @@ export async function loadPlaces(householdId: string): Promise<Place[]> {
       .order("sort_order")
       .order("created_at");
   const base = "id, name, type, sort_order, created_at, parent_id, stock_items(count)";
-  let res = await run(coverPhotos ? `${base}, image_path` : base);
+  let res = await run(`${base}${placeOwners ? ", owner, only_owner" : ""}${coverPhotos ? ", image_path" : ""}`);
   if (missingColumn(res.error)) {
     coverPhotos = false;
+    placeOwners = false;
     res = await run(base);
   }
   if (res.error) throw res.error;
@@ -138,6 +160,8 @@ export async function loadPlaces(householdId: string): Promise<Place[]> {
     itemCount: ((l.stock_items as unknown as { count: number }[] | null)?.[0]?.count ?? 0) as number,
     imagePath: (l.image_path as string | null) ?? null,
     parentId: (l.parent_id as string | null) ?? null,
+    ownerId: (l.owner as string | null) ?? null,
+    onlyOwner: l.only_owner === true,
   }));
 }
 

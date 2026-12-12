@@ -509,7 +509,7 @@ function Household({ session }: { session: Session }) {
             ? family.length
               ? "You're the only one living here, so the household and everything in it will be deleted, and family lose its present lists."
               : "You're the only member, so the household and everything in it will be deleted."
-            : "You'll stop seeing its places and everything in them. Someone can invite you back later."}
+            : "You'll stop seeing its places and everything in them. Any place you've made Only me goes with you: it's removed from the household and nobody else sees it. Someone can invite you back later."}
         </p>
         <Button variant="go" className="w-full bg-warn" busy={busy === "leave"} onClick={leave}>
           {atHome.length === 1 ? "Delete household" : "Leave household"}

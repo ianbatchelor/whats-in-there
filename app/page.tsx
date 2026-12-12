@@ -55,6 +55,7 @@ import { useSeasonal, type Seasonal } from "@/components/home/SeasonalReminders"
 import { ItemRow } from "@/components/stock/ItemRow";
 import { TakeOutSheet } from "@/components/stock/TakeOutSheet";
 import { useUndoToast } from "@/components/stock/useUndoToast";
+import { ownerLabel } from "@/lib/domain/placeOwner";
 
 export default function HomePage() {
   const { session, loading } = useSession();
@@ -331,7 +332,16 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
             }
           >
             {groups.map((g, i) => (
-              <GroupCard key={g.type} group={g} index={i} late={sumOver(lateIn, g.places)} soon={sumOver(soonIn, g.places)} shared={guests} big />
+              <GroupCard
+                key={g.type}
+                group={g}
+                index={i}
+                late={sumOver(lateIn, g.places)}
+                soon={sumOver(soonIn, g.places)}
+                shared={guests}
+                whose={(owner, only) => ownerLabel(owner, session.user.id, hh.names, only)}
+                big
+              />
             ))}
             <SharedPlaceCards places={sharedShown} offset={groups.length} big />
             <AddPlaceTile onClick={() => setAdding(true)} big />

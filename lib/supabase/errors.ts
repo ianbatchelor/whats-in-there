@@ -23,6 +23,8 @@ const messages: Record<string, string> = {
   list_not_empty: "You already have ideas on a list of your own here. Move them across or take them off first.",
   account_needed: "Add your email first, so the people you share with know who you are.",
   own_book: "That's one of your own books.",
+  not_yours: "This place belongs to someone else. Only they, or whoever runs the household, can change that.",
+  follows_its_place: "A box belongs to whoever the place it's in belongs to.",
   already_asked: "You've already asked for that one.",
   already_lent: "It's lent out at the moment. Say yes once it's back, or say no for now.",
   club_full: "This Book Club is full: it has 50 people already. Ask the organiser to make room.",
