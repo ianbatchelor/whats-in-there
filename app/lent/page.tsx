@@ -100,7 +100,8 @@ function Lent({ session }: { session: Session }) {
           keep={open ? keptIn(open) : true}
           householdId={current.householdId}
           names={names}
-          onClose={() => setOpen(null)}
+          onUpdated={() => refresh()}
+        onClose={() => setOpen(null)}
           onTaken={(before, after, amount, movementId) => {
             refresh();
             announce(tookOutMessage(before, after, amount, keptIn(before)), movementId);

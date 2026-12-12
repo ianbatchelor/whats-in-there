@@ -272,6 +272,7 @@ function Search({ session }: { session: Session }) {
         keep={open ? keptIn(open) : false}
         householdId={current?.householdId}
         names={names}
+        onUpdated={() => refresh()}
         onClose={() => setOpen(null)}
         onTaken={(before, after, amount, movementId) => {
           refresh();

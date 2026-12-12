@@ -20,6 +20,9 @@ import { AmountFields, DetailFields, EMPTY_DRAFT, FrozenOnField, readDraft, type
 import { useAiConsent } from "@/components/stock/AiConsent";
 import { EMPTY_WINE, fromDraft, toDraft, WineExtras, WineMain, type WineDraft } from "./WineFields";
 import { bottles } from "./ItemRow";
+import { BookExtras, BookFinder, BookSuggestions, isbnForSave, ReadingChips } from "./BookFields";
+import { checkDetails, type ItemDetails } from "@/lib/domain/itemDetails";
+import type { FoundBook } from "@/lib/books";
 
 const CHECK_HINT = "From the photo. Worth a quick check.";
 
@@ -75,6 +78,9 @@ export function AddItemSheet({
   const [name, setName] = useState("");
   const [draft, setDraft] = useState<ItemDraft>(freshDraft);
   const [more, setMore] = useState(false);
+  const isBook = fields.kind === "book";
+  const [book, setBook] = useState<ItemDetails>({});
+  const [picked, setPicked] = useState<{ title: string; author: string | null; coverId: number | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | undefined>();
@@ -125,6 +131,8 @@ export function AddItemSheet({
     setName("");
     setDraft(freshDraft());
     setMore(false);
+    setBook({});
+    setPicked(null);
     setWine(EMPTY_WINE);
     setGuessed(false);
     setError(null);
@@ -215,6 +223,15 @@ export function AddItemSheet({
     }
   }
 
+  /** A book found by its barcode or picked from the catalogue: fills in what it knows, keeping what was typed. */
+  function applyBook(b: FoundBook) {
+    if (b.title) setName(b.title);
+    setNameError(undefined);
+    if (b.author) setDraft((d) => ({ ...d, brand: b.author! }));
+    setBook((d) => ({ ...d, isbn: b.isbn ?? d.isbn, coverId: b.coverId ?? undefined }));
+    if (b.title) setPicked({ title: b.title, author: b.author, coverId: b.coverId });
+  }
+
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -225,6 +242,9 @@ export function AddItemSheet({
     if (!read.ok) return setError(read.error);
     const details = isWine ? fromDraft(wine) : null;
     if (details && !details.ok) return setError(details.error);
+    const bookDetails = isBook ? isbnForSave(book) : undefined;
+    const problem = bookDetails ? checkDetails(bookDetails) : null;
+    if (problem) return setError(problem);
     setBusy(true);
     try {
       const { item, movementId } = await addItem({
@@ -236,6 +256,7 @@ export function AddItemSheet({
         notes: read.values.notes ?? undefined,
         imagePath: photo.state === "read" ? (photo.shots[0]?.path ?? null) : null,
         wine: details?.ok ? details.wine : undefined,
+        details: bookDetails,
       });
       // The front photo stays with the item; the back and side photos were only for reading.
       if (photo.state === "read") void discardLabelPhoto(...photo.shots.slice(1).map((s) => s.path));
@@ -279,9 +300,14 @@ export function AddItemSheet({
           </fieldset>
         ) : null}
 
-        {photo.state === "none" && onMany && !FOOD_PLACES.includes(place.type) ? <ManyCard onClick={() => { close(); onMany(); }} /> : null}
+        {photo.state === "none" && onMany && !FOOD_PLACES.includes(place.type) && !isBook ? <ManyCard onClick={() => { close(); onMany(); }} /> : null}
 
-        {photo.state === "none" ? (
+        {isBook && photo.state === "none" ? (
+          <>
+            <BookFinder picked={picked} onFound={applyBook} onPhoto={() => takePhoto(false)} />
+            {onMany && !picked ? <ManyCard onClick={() => { close(); onMany(); }} quiet /> : null}
+          </>
+        ) : photo.state === "none" ? (
           <button
             type="button"
             onClick={() => takePhoto(false)}
@@ -356,7 +382,15 @@ export function AddItemSheet({
           disabled={reading}
         />
 
-        <AmountFields fields={fields} draft={draft} onChange={setDraft} check={check} disabled={reading} />
+        {isBook ? (
+          <>
+            <BookSuggestions title={name} picked={!!picked} onPick={applyBook} />
+            <DetailFields fields={fields} draft={draft} onChange={setDraft} check={check} skip={["section"]} notes={false} />
+            <ReadingChips details={book} onChange={setBook} />
+          </>
+        ) : (
+          <AmountFields fields={fields} draft={draft} onChange={setDraft} check={check} disabled={reading} />
+        )}
         {isWine ? <WineMain draft={wine} onChange={setWine} check={check} guessed={guessed} disabled={reading} /> : null}
 
         {isFreezer ? <FrozenOnField draft={draft} onChange={setDraft} hint="Leave as today if it's going in now." /> : null}
@@ -364,7 +398,9 @@ export function AddItemSheet({
         {more ? (
           <div className="flex flex-col gap-4">
             {isWine ? <WineExtras draft={wine} onChange={setWine} check={check} /> : null}
-            <DetailFields fields={fields} draft={draft} onChange={setDraft} check={check} skip={["frozenOn"]} />
+            {isBook ? <BookExtras details={book} onChange={setBook} /> : null}
+            <DetailFields fields={fields} draft={draft} onChange={setDraft} check={check} skip={isBook ? ["frozenOn", "brand"] : ["frozenOn"]} />
+            {isBook ? <AmountFields fields={fields} draft={draft} onChange={setDraft} /> : null}
           </div>
         ) : (
           <button type="button" onClick={() => setMore(true)} className="self-start text-sm font-bold text-go">

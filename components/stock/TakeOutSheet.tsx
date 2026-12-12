@@ -22,6 +22,8 @@ import { askBackMessage, isLongLent, lentFor } from "@/lib/domain/lending";
 import { EditItemForm } from "./EditItemForm";
 import type { LocationType } from "@/lib/household";
 import { brandLine, fieldsFor } from "@/lib/domain/itemFields";
+import { hasDetails } from "@/lib/domain/itemDetails";
+import { BookSummary } from "./BookFields";
 import { MovePicker } from "./MovePicker";
 import { LendForm } from "./LendForm";
 
@@ -36,8 +38,11 @@ export function TakeOutSheet({
   onChanged,
   wine = false,
   placeType,
+  onUpdated,
 }: {
   item: StockItem | null;
+  /** After a quick change that leaves the sheet open (a book's reading status or rating). */
+  onUpdated?: () => void;
   placeName?: string;
   /** The kind of place it's in (or, for a box, the place the box is in): decides the details shown and asked for. */
   placeType?: LocationType;
@@ -68,6 +73,7 @@ export function TakeOutSheet({
           onChanged={onChanged}
           wine={wine || isWine(item)}
           placeType={placeType}
+          onUpdated={onUpdated}
         />
       ) : null}
     </Sheet>
@@ -75,7 +81,7 @@ export function TakeOutSheet({
 }
 
 function Body({
-  item,
+  item: initial,
   placeName,
   keep,
   householdId,
@@ -85,10 +91,12 @@ function Body({
   onChanged,
   wine,
   placeType,
+  onUpdated,
 }: {
   item: StockItem;
   placeName?: string;
   placeType?: LocationType;
+  onUpdated?: () => void;
   wine: boolean;
   keep: boolean;
   householdId?: string;
@@ -97,6 +105,8 @@ function Body({
   onTaken: (before: StockItem, after: StockItem, amount: number, movementId: string | null) => void;
   onChanged: (message: string, movementId: string | null) => void;
 }) {
+  // A quick change (a book's reading status) saves straight away; later edits start from that.
+  const [item, setItem] = useState(initial);
   const [mode, setMode] = useState<"view" | "edit" | "move" | "lend" | "rate">("view");
   /** Bottles left after opening one, while asking how it was. */
   const [left, setLeft] = useState(0);
@@ -295,7 +305,15 @@ function Body({
             </div>
           ) : null}
 
-          <div className={canList ? "grid grid-cols-2 gap-2" : "flex gap-2"}>
+          {!wine && (fieldsFor(placeType).kind === "book" || hasDetails(item.details)) ? <BookSummary
+              item={item}
+              onSaved={(after) => {
+                setItem(after);
+                onUpdated?.();
+              }}
+            /> : null}
+
+          <div className={canList ? "grid grid-cols-2 gap-2" : keep && !item.lentTo ? "grid grid-cols-3 gap-2" : "flex gap-2"}>
             <Button variant="ghost" className="min-h-11 flex-1 px-3" onClick={() => setMode("edit")}>
               <IconPencil className="size-[18px]" /> Edit
             </Button>
