@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { IconCheck, IconPlus } from "@/components/ui/icons";
 import { placeType } from "./placeTypes";
+import { INTERESTS, typesFor, type Interest } from "@/lib/domain/homeLayout";
 
 /** The places most homes have, offered on a new household's first visit. */
 export const STARTERS: LocationType[] = ["freezer", "fridge", "pantry", "wardrobe", "bookshelf", "attic", "garage", "shed"];
@@ -18,9 +19,35 @@ export const STARTERS: LocationType[] = ["freezer", "fridge", "pantry", "wardrob
  * A new household picks the places it has from photos, and lands on a home that already looks
  * like theirs. Each starts with the plain name of its kind ("Freezer"), which can be changed later.
  */
-export function StarterPlaces({ householdId, onAdded, onOwn }: { householdId: string; onAdded: () => void; onOwn: () => void }) {
+export function StarterPlaces({
+  householdId,
+  onAdded,
+  onOwn,
+  interests = [],
+  onInterests,
+}: {
+  householdId: string;
+  onAdded: () => void;
+  onOwn: () => void;
+  /** What this person said they mainly use the app for, if anything. */
+  interests?: Interest[];
+  /** When given, asks "What's it mainly for?" first, and remembers the answer for Home's order. */
+  onInterests?: (next: Interest[]) => void;
+}) {
   const router = useRouter();
   const [picked, setPicked] = useState<LocationType[]>([]);
+  // Places that go with what they said come first, followed by the usual ones.
+  const liked: LocationType[] = typesFor(interests).filter((t) => t !== "box" && t !== "car");
+  const offered = [...new Set([...liked, ...STARTERS])];
+
+  function toggleInterest(i: Interest) {
+    if (!onInterests) return;
+    const on = interests.includes(i);
+    onInterests(on ? interests.filter((x) => x !== i) : [...interests, i]);
+    const types: LocationType[] = typesFor([i]).filter((t) => t !== "box" && t !== "car");
+    // Choosing an interest ticks its places; unchoosing it unticks them.
+    setPicked((p) => (on ? p.filter((t) => !types.includes(t)) : [...new Set([...p, ...types])]));
+  }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,13 +57,13 @@ export function StarterPlaces({ householdId, onAdded, onOwn }: { householdId: st
     setError(null);
     setBusy(true);
     // Added in the order shown, so Home lists them the same way.
-    const rows = STARTERS.filter((t) => picked.includes(t)).map((type) => ({ household_id: householdId, name: placeType(type).label, type }));
+    const rows = offered.filter((t) => picked.includes(t)).map((type) => ({ household_id: householdId, name: placeType(type).label, type }));
     const { data, error } = await supabase().from("storage_locations").insert(rows).select("id, type");
     setBusy(false);
     if (error) return setError(friendlyError(error));
     onAdded();
     // Straight into the first one, where filling it up starts, rather than back to an empty Home.
-    const first = STARTERS.map((t) => (data ?? []).find((r) => r.type === t)).find(Boolean);
+    const first = offered.map((t) => (data ?? []).find((r) => r.type === t)).find(Boolean);
     if (first) router.push(`/place/?id=${first.id as string}`);
   }
 
@@ -48,8 +75,30 @@ export function StarterPlaces({ householdId, onAdded, onOwn }: { householdId: st
         </h3>
         <p className="mt-1 text-mute">Pick the places you want to keep track of. You can rename them, or add others, any time. The shopping list and wish lists for presents and books are under Lists.</p>
       </div>
+      {onInterests ? (
+        <fieldset className="flex min-w-0 flex-col gap-2">
+          <legend className="mb-1 font-display text-[15px] font-bold">What will you mainly use it for?</legend>
+          <p className="-mt-1 text-[13px] text-mute">Optional. Pick any, and Home puts them first. You can change this later with Customise.</p>
+          <div className="flex flex-wrap gap-1.5">
+            {INTERESTS.map((i) => {
+              const on = interests.includes(i.value);
+              return (
+                <button
+                  key={i.value}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => toggleInterest(i.value)}
+                  className={`min-h-10 rounded-full border px-3.5 text-sm font-bold ${on ? "border-fg bg-fg text-bg" : "border-line bg-card text-fg"}`}
+                >
+                  {i.label}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+      ) : null}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4" role="group" aria-label="Places to add">
-        {STARTERS.map((t) => {
+        {offered.map((t) => {
           const on = picked.includes(t);
           const label = placeType(t).label;
           return (
