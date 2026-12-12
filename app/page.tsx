@@ -49,6 +49,7 @@ import { BasketCard } from "@/components/home/BasketCard";
 import { ChristmasCard } from "@/components/home/ChristmasCard";
 import { FirstThingsTip, StarterPlaces } from "@/components/home/StarterPlaces";
 import { SharedPlaceCards, useSharedWithMe } from "@/components/home/SharedPlaces";
+import { JoinRequests } from "@/components/home/JoinRequests";
 import { GuestHome } from "@/components/home/GuestHome";
 import { usePlaceGuests } from "@/lib/hooks/usePlaceGuests";
 import { useSeasonal, type Seasonal } from "@/components/home/SeasonalReminders";
@@ -266,6 +267,8 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
           </Link>
         </div>
       </header>
+
+      <JoinRequests onChanged={refresh} />
 
       {total > 0 && total < 40 ? (
         <Tip id="home-plus">

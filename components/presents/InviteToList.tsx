@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { PeopleYouKnow } from "@/components/share/PeopleYouKnow";
 import { Field } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
 import { IconMail, IconShare } from "@/components/ui/icons";
@@ -86,9 +87,11 @@ export function InviteToList({ listId, first, open }: { listId: string; first: s
           Invite someone into the app
         </h3>
         <p className="text-[14.5px] text-mute">
-          They&apos;ll see only {first}&apos;s list, and only what nobody is getting yet. Nothing else of yours. They sign in with the email you put here.
+          They&apos;ll see only {first}&apos;s list, and only what nobody is getting yet. Nothing else of yours. Ask someone you know, or put in a new email.
         </p>
       </div>
+
+      <PeopleYouKnow kind="wish_list" targetId={listId} open={open} onSent={refresh} />
 
       <form onSubmit={invite} className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <div className="min-w-0 flex-1">

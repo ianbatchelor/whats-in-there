@@ -2,6 +2,7 @@
 
 import { EmailFirst, useIsTrial } from "@/components/account/AddEmail";
 import { PeopleLink } from "@/components/common/PeopleLink";
+import { PeopleYouKnow } from "@/components/share/PeopleYouKnow";
 import { useEffect, useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
@@ -166,6 +167,7 @@ export function GroupSheet({
                 Stop the link
               </Button>
             ) : null}
+            <PeopleYouKnow kind="list" targetId={list.id} open={open} />
           </>
         ) : null}
 
