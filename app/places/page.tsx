@@ -55,7 +55,7 @@ function Places({ session }: { session: Session }) {
               place={p}
               index={i}
               shared={guests.get(p.id)}
-              sub={[ownerLabel(p.ownerId, session.user.id, names), countThings(p.itemCount)].filter(Boolean).join(" · ")}
+              sub={[ownerLabel(p.ownerId, session.user.id, names, p.onlyOwner), countThings(p.itemCount)].filter(Boolean).join(" · ")}
             />
           ))}
           <AddPlaceTile onClick={() => setAdding(true)} />

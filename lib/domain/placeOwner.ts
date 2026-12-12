@@ -1,7 +1,7 @@
-/** Whose a place is, in words: "Yours", "Ian's", or null when it's everyone's at home. */
-export function ownerLabel(ownerId: string | null | undefined, me: string, names: Map<string, string>): string | null {
+/** Whose a place is, in words: "Only you", "Yours", "Ian's", or null when it's everyone's at home. */
+export function ownerLabel(ownerId: string | null | undefined, me: string, names: Map<string, string>, onlyOwner = false): string | null {
   if (!ownerId) return null;
-  if (ownerId === me) return "Yours";
+  if (ownerId === me) return onlyOwner ? "Only you" : "Yours";
   const first = (names.get(ownerId) ?? "").trim().split(/\s+/)[0];
   return first ? `${first}'s` : "Someone else's";
 }

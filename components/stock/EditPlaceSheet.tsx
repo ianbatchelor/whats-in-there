@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/supabase/errors";
-import { coverPhotosAvailable, setPlaceOwner, type LocationType } from "@/lib/household";
+import { coverPhotosAvailable, setPlaceOwner, setPlacePrivate, type LocationType } from "@/lib/household";
 import { discardLabelPhoto, uploadPlacePhoto } from "@/lib/labelPhoto";
 import { PlacePhoto } from "@/components/art/PlacePhoto";
 import { Spinner } from "@/components/ui/Spinner";
@@ -31,7 +31,7 @@ export function EditPlaceSheet({
 }: {
   open: boolean;
   onClose: () => void;
-  place: { id: string; name: string; type: LocationType; householdId: string; imagePath?: string | null; parentId?: string | null; ownerId?: string | null };
+  place: { id: string; name: string; type: LocationType; householdId: string; imagePath?: string | null; parentId?: string | null; ownerId?: string | null; onlyOwner?: boolean };
   /** The adults at home, for "Whose is this?". Shown only when there's more than one. */
   people?: { userId: string; name: string }[];
   me?: string;
@@ -51,6 +51,9 @@ export function EditPlaceSheet({
   const [type, setType] = useState<LocationType>(place.type);
   const [parent, setParent] = useState<string>(place.parentId ?? "");
   const [owner, setOwner] = useState<string>(place.ownerId ?? "");
+  const [hidden, setHidden] = useState(!!place.onlyOwner);
+  // Only the person a place belongs to can hide it, so the switch shows once it's (going to be) yours.
+  const canHide = !!me && owner === me;
   const [confirm, setConfirm] = useState(removeOnly);
   // "Book shelf" saved as a Cupboard: offer the kind its name says.
   const suggested = kindFromName(name, type);
@@ -115,9 +118,12 @@ export function EditPlaceSheet({
       setBusy(null);
       return setError(friendlyError(error));
     }
-    if (owner !== (place.ownerId ?? "") && !parent) {
+    if (!parent) {
       try {
-        await setPlaceOwner(place.id, owner || null);
+        if (owner !== (place.ownerId ?? "")) await setPlaceOwner(place.id, owner || null);
+        // A new owner always starts shown; hiding is a step of its own.
+        const wasHidden = owner === (place.ownerId ?? "") && !!place.onlyOwner;
+        if (canHide && hidden !== wasHidden) await setPlacePrivate(place.id, hidden);
       } catch (err) {
         setBusy(null);
         return setError(friendlyError(err));
@@ -230,10 +236,21 @@ export function EditPlaceSheet({
                 ) : (
                   <p className="text-[14.5px]">{people.find((p) => p.userId === place.ownerId)?.name ?? "Someone else"}&apos;s.</p>
                 )}
+                {canHide ? (
+                  <label className="mt-1 flex items-start gap-3 rounded-2xl bg-sunk p-3 text-[14.5px]">
+                    <input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} className="mt-1 size-5 accent-[var(--color-go)]" />
+                    <span>
+                      <span className="block font-semibold">Only me</span>
+                      <span className="block text-mute">Hide it from everyone else at home. They won&apos;t see it, what&apos;s in it, or its history.</span>
+                    </span>
+                  </label>
+                ) : null}
                 <p className="text-sm text-mute">
-                  {canSetOwner
-                    ? "Everyone at home still sees it. In a Book Club, a person's shelf is theirs: only they share it, and others at home can borrow from it."
-                    : "Only they, or whoever runs the household, can change this."}
+                  {!canSetOwner
+                    ? "Only they, or whoever runs the household, can change this."
+                    : canHide && hidden
+                      ? "Only you see it. In a Book Club it's yours to share and lend."
+                      : "Everyone at home still sees it. In a Book Club, a person's shelf is theirs: only they share it, and others at home can borrow from it."}
                 </p>
               </div>
             ) : null}

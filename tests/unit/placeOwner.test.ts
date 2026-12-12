@@ -12,6 +12,7 @@ describe("ownerLabel", () => {
     expect(ownerLabel(undefined, "ian", names)).toBeNull();
   });
   it("says Yours for your own", () => expect(ownerLabel("ian", "ian", names)).toBe("Yours"));
+  it("says Only you for your hidden places", () => expect(ownerLabel("ian", "ian", names, true)).toBe("Only you"));
   it("uses someone else's first name", () => expect(ownerLabel("ian", "mich", names)).toBe("Ian's"));
   it("copes with an unknown person", () => expect(ownerLabel("gone", "ian", names)).toBe("Someone else's"));
 });

@@ -52,7 +52,7 @@ import { AddPlaceTile, PlaceCard } from "@/components/home/PlaceCard";
 import { AddPlaceSheet } from "@/components/home/AddPlaceSheet";
 import { canChangeOwner, ownerLabel } from "@/lib/domain/placeOwner";
 
-type PlaceInfo = { id: string; name: string; type: LocationType; householdId: string; imagePath?: string | null; parentId?: string | null; ownerId?: string | null };
+type PlaceInfo = { id: string; name: string; type: LocationType; householdId: string; imagePath?: string | null; parentId?: string | null; ownerId?: string | null; onlyOwner?: boolean };
 
 export default function PlacePage() {
   return <AuthGate>{(session) => <Place me={session.user.id} />}</AuthGate>;
@@ -308,7 +308,14 @@ function Place({ me }: { me: string }) {
   const lateHere = due.filter((i) => itemStatus(i)?.tone === "late").length;
   const soonHere = due.length - lateHere;
   const boxed = boxes.reduce((n, b) => n + b.itemCount, 0);
-  const whose = guest ? null : ownerLabel(place.parentId ? parent?.ownerId : place.ownerId, me, new Map(members.map((m) => [m.userId, m.displayName])));
+  const whose = guest
+    ? null
+    : ownerLabel(
+        place.parentId ? parent?.ownerId : place.ownerId,
+        me,
+        new Map(members.map((m) => [m.userId, m.displayName])),
+        place.parentId ? parent?.onlyOwner : place.onlyOwner,
+      );
   const facts = [
     whose,
     // "Kitchen fridge · Fridge" says it twice, and "Something else" says nothing, so the kind is left out then.

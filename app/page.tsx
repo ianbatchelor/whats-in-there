@@ -329,7 +329,7 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
                 late={sumOver(lateIn, g.places)}
                 soon={sumOver(soonIn, g.places)}
                 shared={guests}
-                whose={(owner) => ownerLabel(owner, session.user.id, hh.names)}
+                whose={(owner, only) => ownerLabel(owner, session.user.id, hh.names, only)}
                 big
               />
             ))}
