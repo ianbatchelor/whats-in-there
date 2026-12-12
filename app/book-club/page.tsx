@@ -9,11 +9,13 @@ import { HouseholdLoading, PageHeader } from "@/components/common/PageHeader";
 import { ClubPeopleSheet } from "@/components/bookClubs/ClubPeopleSheet";
 import { ShareBooksSheet } from "@/components/bookClubs/ShareBooksSheet";
 import { ClubBookRow } from "@/components/bookClubs/ClubBookRow";
+import { AskSheet } from "@/components/bookClubs/AskSheet";
+import { LoansPanel } from "@/components/bookClubs/LoansPanel";
 import { useHousehold } from "@/lib/hooks/useHousehold";
 import { useQueryParam } from "@/lib/hooks/useQueryParam";
 import { friendlyError } from "@/lib/supabase/errors";
-import { NO_FILTER, clubLine, filterShelf, shelfGenres, type BookClub, type ClubBook, type ClubPerson, type ShelfFilter } from "@/lib/domain/bookClubs";
-import { loadClubPeople, loadClubs, loadShelf } from "@/lib/bookClubs";
+import { NO_FILTER, clubLine, filterShelf, shelfGenres, type BookClub, type ClubBook, type ClubPerson, type ShelfFilter, type Loan } from "@/lib/domain/bookClubs";
+import { cancelBorrow, giveBack, loadClubPeople, loadClubs, loadLoans, loadShelf } from "@/lib/bookClubs";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { EmptyNote } from "@/components/ui/EmptyNote";
@@ -46,6 +48,9 @@ function Club({ session }: { session: Session }) {
   const [club, setClub] = useState<BookClub | null | undefined>(undefined);
   const [people, setPeople] = useState<ClubPerson[]>([]);
   const [shelf, setShelf] = useState<ClubBook[]>([]);
+  const [loans, setLoans] = useState<Loan[]>([]);
+  const [asking, setAsking] = useState<ClubBook | null>(null);
+  const [rowBusy, setRowBusy] = useState<string | null>(null);
   const [filter, setFilter] = useState<ShelfFilter>(NO_FILTER);
   const [managing, setManaging] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -55,10 +60,11 @@ function Club({ session }: { session: Session }) {
   const refresh = useCallback(async () => {
     if (!id) return setClub(null);
     try {
-      const [clubs, p, s] = await Promise.all([loadClubs(), loadClubPeople(id), loadShelf(id)]);
+      const [clubs, p, s, l] = await Promise.all([loadClubs(), loadClubPeople(id), loadShelf(id), loadLoans().catch(() => [] as Loan[])]);
       setClub(clubs.find((c) => c.id === id) ?? null);
       setPeople(p);
       setShelf(s);
+      setLoans(l.filter((x) => x.clubId === id));
     } catch (e) {
       setError(friendlyError(e));
       setClub(null);
@@ -105,6 +111,19 @@ function Club({ session }: { session: Session }) {
 
   const set = (f: Partial<ShelfFilter>) => setFilter((x) => ({ ...x, ...f }));
 
+  async function rowAct(b: ClubBook, fn: () => Promise<void>, message: string) {
+    setRowBusy(b.itemId);
+    try {
+      await fn();
+      say(message);
+      await refresh();
+    } catch (e) {
+      setError(friendlyError(e));
+    } finally {
+      setRowBusy(null);
+    }
+  }
+
   return (
     <AppShell>
       <PageHeader
@@ -128,6 +147,15 @@ function Club({ session }: { session: Session }) {
           <IconPlus /> {mine === 0 ? "Share books" : "Change"}
         </Button>
       </section>
+
+      <LoansPanel
+        loans={loans}
+        showClub={false}
+        onChanged={(message) => {
+          say(message);
+          refresh();
+        }}
+      />
 
       {shelf.length === 0 ? (
         <EmptyNote Icon={IconBook}>
@@ -174,7 +202,15 @@ function Club({ session }: { session: Session }) {
           ) : (
             <ul className="flex flex-col gap-2.5">
               {shown.map((b) => (
-                <ClubBookRow key={b.itemId} book={b} mine={b.sharedBy === me} />
+                <ClubBookRow
+                  key={b.itemId}
+                  book={b}
+                  mine={b.sharedBy === me}
+                  busy={rowBusy === b.itemId}
+                  onAsk={() => setAsking(b)}
+                  onWithdraw={b.myRequest ? () => rowAct(b, () => cancelBorrow(b.myRequest!), "Request withdrawn.") : undefined}
+                  onGiveBack={b.myRequest ? () => rowAct(b, () => giveBack(b.myRequest!), `Thanks. We've told ${b.ownerName} it's back.`) : undefined}
+                />
               ))}
             </ul>
           )}
@@ -202,6 +238,16 @@ function Club({ session }: { session: Session }) {
         me={me}
         onSaved={(message) => {
           setSharing(false);
+          say(message);
+          refresh();
+        }}
+      />
+      <AskSheet
+        book={asking}
+        clubId={club.id}
+        onClose={() => setAsking(null)}
+        onAsked={(message) => {
+          setAsking(null);
           say(message);
           refresh();
         }}

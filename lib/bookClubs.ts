@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase/client";
-import type { BookClub, ClubBook, ClubPerson } from "@/lib/domain/bookClubs";
+import type { BookClub, ClubBook, ClubPerson, Loan, LoanStatus } from "@/lib/domain/bookClubs";
 import { fieldPlaceType } from "@/lib/domain/itemFields";
 import { loadPlaces } from "@/lib/household";
 import { fromRow } from "@/lib/domain/itemDetails";
@@ -68,6 +68,51 @@ export async function loadShelf(id: string): Promise<ClubBook[]> {
     rating: r.rating == null ? null : Number(r.rating),
     review: (r.review as string | null) ?? null,
     sharedAt: r.shared_at as string,
+    myRequest: (r.my_request as string | null | undefined) ?? null,
+    myStatus: r.my_status === "asked" || r.my_status === "yes" ? r.my_status : null,
+    withMe: r.with_me === true,
+  }));
+}
+
+export async function askToBorrow(clubId: string, itemId: string, message: string | null): Promise<void> {
+  await call("ask_to_borrow", { p_club: clubId, p_item: itemId, p_message: message?.trim() || null });
+}
+
+export async function cancelBorrow(requestId: string): Promise<void> {
+  await call("cancel_borrow", { p_request: requestId });
+}
+
+export async function answerBorrow(requestId: string, yes: boolean): Promise<void> {
+  await call("answer_borrow", { p_request: requestId, p_yes: yes });
+}
+
+export async function giveBack(requestId: string): Promise<void> {
+  await call("give_back", { p_request: requestId });
+}
+
+/** Requests and loans you're part of, on either side. Empty until borrowing is in the database. */
+export async function loadLoans(): Promise<Loan[]> {
+  const { data, error } = await supabase().rpc("my_loans");
+  if (error) {
+    if (error.code === "PGRST202" || error.code === "42883") return [];
+    throw error;
+  }
+  return ((data ?? []) as Row[]).map((r) => ({
+    id: r.id as string,
+    clubId: r.club_id as string,
+    clubName: r.club_name as string,
+    itemId: r.item_id as string,
+    title: r.title as string,
+    author: (r.author as string | null) ?? null,
+    coverId: r.cover_id == null ? null : Number(r.cover_id),
+    side: r.side === "borrower" ? "borrower" : "owner",
+    otherName: r.other_name as string,
+    message: (r.message as string | null) ?? null,
+    status: r.status as LoanStatus,
+    createdAt: r.created_at as string,
+    answeredAt: (r.answered_at as string | null) ?? null,
+    returnedAt: (r.returned_at as string | null) ?? null,
+    lentOn: (r.lent_on as string | null) ?? null,
   }));
 }
 
