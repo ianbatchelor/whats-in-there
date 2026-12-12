@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { friendlyError } from "@/lib/supabase/errors";
 import { answerBorrow, cancelBorrow, confirmBack, giveBack, notBackYet } from "@/lib/bookClubs";
-import { loanSince, sortLoans, type Loan } from "@/lib/domain/bookClubs";
+import { loanSince, ordinal, sortLoans, type Loan } from "@/lib/domain/bookClubs";
 
 /**
  * Borrowing at a glance: requests for your books (yes or no), books you've borrowed (given back),
@@ -63,13 +63,13 @@ export function LoansPanel({ loans, showClub, onChanged }: { loans: Loan[]; show
       {section("Asking to borrow your books", toAnswer, (l) =>
         row(
           l,
-          `${l.otherName} asked${club(l)}`,
+          `${l.otherName} asked${l.placeInLine && l.placeInLine > 1 ? ` · ${ordinal(l.placeInLine)} in line` : ""}${club(l)}${l.bookOut ? " · it's lent out now" : ""}`,
           <>
-            <Button onClick={() => act(`${l.id}:yes`, () => answerBorrow(l.id, true), `${l.title} is lent to ${l.otherName}.`)} busy={busy === `${l.id}:yes`} className="min-h-10 px-4 text-[14px]">
+            {l.bookOut || (l.placeInLine ?? 1) > 1 ? null : <Button onClick={() => act(`${l.id}:yes`, () => answerBorrow(l.id, true), `${l.title} is lent to ${l.otherName}.`)} busy={busy === `${l.id}:yes`} className="min-h-10 px-4 text-[14px]">
               Yes, lend it
-            </Button>
+            </Button>}
             <Button variant="ghost" onClick={() => act(`${l.id}:no`, () => answerBorrow(l.id, false), `We've told ${l.otherName} not this time.`)} busy={busy === `${l.id}:no`} className="min-h-10 px-4 text-[14px]">
-              Not now
+              {l.bookOut || (l.placeInLine ?? 1) > 1 ? "Say no" : "Not now"}
             </Button>
           </>,
           l.message ? <p className="rounded-xl bg-sunk px-3 py-2 text-[14px]">“{l.message}”</p> : null,
@@ -111,7 +111,9 @@ export function LoansPanel({ loans, showClub, onChanged }: { loans: Loan[]; show
       {section("You've asked for", asked, (l) =>
         row(
           l,
-          `Waiting for ${l.otherName}${club(l)}`,
+          l.bookOut || (l.placeInLine ?? 1) > 1
+            ? `${ordinal(l.placeInLine ?? 1)} in line for ${l.otherName}'s copy${club(l)}`
+            : `Waiting for ${l.otherName}${club(l)}`,
           <Button variant="quiet" onClick={() => act(`${l.id}:cancel`, () => cancelBorrow(l.id), "Request withdrawn.")} busy={busy === `${l.id}:cancel`} className="min-h-10 px-0 text-[14px]">
             Withdraw
           </Button>,

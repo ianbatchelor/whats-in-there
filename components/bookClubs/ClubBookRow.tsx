@@ -1,4 +1,4 @@
-import type { ClubBook } from "@/lib/domain/bookClubs";
+import { ordinal, type ClubBook } from "@/lib/domain/bookClubs";
 import { Button } from "@/components/ui/Button";
 import { BookCover } from "@/components/books/Book";
 import { Stars } from "@/components/stock/WineNotes";
@@ -11,8 +11,11 @@ export function ClubBookRow({
   onAsk,
   onWithdraw,
   onGiveBack,
+  alsoWith = [],
 }: {
   book: ClubBook;
+  /** First names of others in the club with a copy too. */
+  alsoWith?: string[];
   mine: boolean;
   busy?: boolean;
   onAsk?: () => void;
@@ -34,6 +37,9 @@ export function ClubBookRow({
               {book.available ? "Available" : "Lent out"}
             </span>
           )}
+          {book.waiting > 0 && !book.myPlace ? (
+            <span className="rounded-full bg-sunk px-2 py-0.5 text-fg/80">{book.waiting} waiting</span>
+          ) : null}
           {book.genre ? <span className="rounded-full bg-sunk px-2 py-0.5 text-fg/80">{book.genre}</span> : null}
         </span>
         {book.rating ? (
@@ -46,6 +52,11 @@ export function ClubBookRow({
             “{book.review}” <span className="text-mute">· {mine ? "you" : book.ownerName}</span>
           </p>
         ) : null}
+        {alsoWith.length ? (
+          <span className="text-[13px] text-mute">
+            {alsoWith.join(" and ")} {alsoWith.length === 1 ? "has" : "have"} a copy too
+          </span>
+        ) : null}
         {!mine ? (
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {book.withMe && onGiveBack ? (
@@ -54,7 +65,11 @@ export function ClubBookRow({
               </Button>
             ) : book.myStatus === "asked" ? (
               <>
-                <span className="text-[13.5px] font-semibold text-leaf">You&apos;ve asked {book.ownerName}</span>
+                <span className="text-[13.5px] font-semibold text-leaf">
+                  {book.myPlace && (book.myPlace > 1 || !book.available)
+                    ? `You're ${ordinal(book.myPlace)} in line`
+                    : `You've asked ${book.ownerName}`}
+                </span>
                 {onWithdraw ? (
                   <Button variant="quiet" onClick={onWithdraw} busy={busy} className="min-h-10 px-1 text-[14px]">
                     Withdraw
@@ -63,7 +78,7 @@ export function ClubBookRow({
               </>
             ) : book.myStatus === "yes" ? null : onAsk ? (
               <Button variant="ghost" onClick={onAsk} className="min-h-10 px-4 text-[14px]">
-                {book.available ? "Ask to borrow" : "Ask for it next"}
+                {book.available && book.waiting === 0 ? "Ask to borrow" : "Join the waiting list"}
               </Button>
             ) : null}
           </div>

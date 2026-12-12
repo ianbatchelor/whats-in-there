@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase/client";
-import type { BookClub, ClubBook, ClubPerson, Loan, LoanStatus } from "@/lib/domain/bookClubs";
+import type { BookClub, CatalogueBook, ClubBook, ClubPerson, Loan, LoanStatus } from "@/lib/domain/bookClubs";
 import { fieldPlaceType } from "@/lib/domain/itemFields";
 import { loadPlaces } from "@/lib/household";
 import { fromRow } from "@/lib/domain/itemDetails";
@@ -71,6 +71,8 @@ export async function loadShelf(id: string): Promise<ClubBook[]> {
     myRequest: (r.my_request as string | null | undefined) ?? null,
     myStatus: r.my_status === "asked" || r.my_status === "yes" ? r.my_status : null,
     withMe: r.with_me === true,
+    myPlace: r.my_place == null ? null : Number(r.my_place),
+    waiting: Number(r.waiting ?? 0),
   }));
 }
 
@@ -124,6 +126,8 @@ export async function loadLoans(): Promise<Loan[]> {
     returnedAt: (r.returned_at as string | null) ?? null,
     lentOn: (r.lent_on as string | null) ?? null,
     givenBackAt: (r.given_back_at as string | null | undefined) ?? null,
+    placeInLine: r.place_in_line == null ? null : Number(r.place_in_line),
+    bookOut: r.book_out === true,
   }));
 }
 
@@ -208,4 +212,20 @@ export async function loadMyBooks(householdId: string): Promise<MyBook[]> {
       hasReview: d.rating != null || !!d.review,
     };
   });
+}
+
+/** Books in all your clubs that aren't yours. Empty when you're in none (or before this is in the database). */
+export async function loadCatalogue(): Promise<CatalogueBook[]> {
+  const { data, error } = await supabase().rpc("book_club_catalogue");
+  if (error) return [];
+  return ((data ?? []) as Row[]).map((r) => ({
+    clubId: r.club_id as string,
+    clubName: r.club_name as string,
+    itemId: r.item_id as string,
+    title: r.title as string,
+    author: (r.author as string | null) ?? null,
+    isbn: (r.isbn as string | null) ?? null,
+    ownerName: r.owner_name as string,
+    available: r.available !== false,
+  }));
 }
