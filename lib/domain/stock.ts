@@ -47,7 +47,8 @@ export function addDays(iso: string, days: number): string {
 export function useFirstKey(item: Dated, today: string): string {
   const wine = wineKey(item, Number(today.slice(0, 4)));
   if (wine) return wine;
-  const printed = [item.useByDate, item.bestBeforeDate].filter(Boolean).sort()[0];
+  // Frozen things go by how long they've been in, like their labels say.
+  const printed = item.frozenAt ? undefined : [item.useByDate, item.bestBeforeDate].filter(Boolean).sort()[0];
   if (printed && printed <= addDays(today, SOON_DAYS)) return `0${printed}`;
   return `1${(item.frozenAt ?? item.addedAt).slice(0, 10)}`;
 }

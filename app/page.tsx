@@ -21,7 +21,6 @@ import {
   countThings,
   groupPlaces,
   isKeepPlace,
-  isUseUpPlace,
   rollUp,
   sectionOf,
   topPlaceId,
@@ -31,7 +30,7 @@ import {
 import { timeAgo } from "@/lib/domain/dates";
 import { activitySentence } from "@/lib/domain/activity";
 import type { StockItem } from "@/lib/domain/stock";
-import { loadActivity, loadAttention, loadLent, loadUseFirst, type Activity } from "@/lib/stock";
+import { loadActivity, loadAttention, loadLent, type Activity } from "@/lib/stock";
 import { isLongLent } from "@/lib/domain/lending";
 import { itemStatus, needsAttention } from "@/lib/domain/status";
 import { tookOutMessage, useQuickTake } from "@/components/stock/useQuickTake";
@@ -53,7 +52,7 @@ import { SharedPlaceCards, useSharedWithMe } from "@/components/home/SharedPlace
 import { GuestHome } from "@/components/home/GuestHome";
 import { usePlaceGuests } from "@/lib/hooks/usePlaceGuests";
 import { useSeasonal, type Seasonal } from "@/components/home/SeasonalReminders";
-import { ItemList, ItemRow } from "@/components/stock/ItemRow";
+import { ItemRow } from "@/components/stock/ItemRow";
 import { TakeOutSheet } from "@/components/stock/TakeOutSheet";
 import { useUndoToast } from "@/components/stock/useUndoToast";
 
@@ -76,7 +75,6 @@ function Home({ session }: { session: Session }) {
 function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeof useHousehold> }) {
   const { current, members, places, names, placeById, error, version, refresh } = hh;
   const [adding, setAdding] = useState(false);
-  const [useFirst, setUseFirst] = useState<StockItem[]>([]);
   const [activity, setActivity] = useState<Activity[]>([]);
   const [attention, setAttention] = useState<StockItem[]>([]);
   const [lent, setLent] = useState<StockItem[]>([]);
@@ -92,13 +90,11 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
   const loadExtras = useCallback(async () => {
     if (!current) return;
     try {
-      const [first, acts, due, out] = await Promise.all([
-        loadUseFirst(current.householdId, 60),
+      const [acts, due, out] = await Promise.all([
         loadActivity(current.householdId, 40),
         loadAttention(current.householdId),
         loadLent(current.householdId).catch(() => []),
       ]);
-      setUseFirst(first);
       setLent(out);
       setActivity(acts);
       setAttention(due.filter((i) => needsAttention(i)));
@@ -158,20 +154,13 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
   }
   const late = [...lateIn.values()].reduce((a, b) => a + b, 0);
   const sumOver = (m: Map<string, number>, ids: { id: string }[]) => ids.reduce((n, p) => n + (m.get(p.id) ?? 0), 0);
-  const dueIds = new Set(attention.map((i) => i.id));
-  // "Longest stored" is what's left of the use-first order once dated things have their own card. Only
-  // places things get used up from count: photo albums in the attic are meant to stay there.
-  const inUseUpPlace = (i: StockItem) => {
-    const type = placeById.get(i.locationId)?.type;
-    return !!type && isUseUpPlace(type);
-  };
-  // Only things without a printed date: their label says how long they have been stored, so the rows read alike.
-  const oldest = useFirst.filter((i) => !dueIds.has(i.id) && !i.useByDate && !i.bestBeforeDate && !i.drinkFrom && !i.drinkUntil && !i.savedFor && itemStatus(i) !== null && inUseUpPlace(i)).slice(0, 4);
+  // Tiles on Home: place groups, places shared with you, and "Add a place".
+  const tileCount = (groups?.length ?? 0) + sharedShown.length + 1;
   const keptIn = (i: StockItem) => {
     const type = placeById.get(i.locationId)?.type;
     return !!type && isKeepPlace(type);
   };
-  const shownAttention = showAll ? attention : attention.slice(0, 3);
+  const shownAttention = showAll ? attention : attention.slice(0, 2);
   const firstName = hh.me?.displayName.trim().split(/\s+/)[0];
 
   // Lent things that have been away a month or more come up near the top, so they get asked for back.
@@ -275,57 +264,6 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
 
       {error ? <Notice>{error}</Notice> : null}
 
-      {places && places.length > 0 ? (
-        <BasketCard
-          householdId={current.householdId}
-          placeIds={new Set(places.map((p) => p.id))}
-          version={version}
-          onDone={(message) => {
-            refresh();
-            announce(message, null);
-          }}
-        />
-      ) : null}
-
-      {places && places.length > 0 && total === 0 ? (
-        <FirstThingsTip />
-      ) : places && places.length > 0 ? (
-        <section aria-labelledby="today-h" className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-card shadow-[var(--shadow-card)]">
-          <div className="flex items-baseline justify-between gap-3 px-4 pt-3.5 pb-1">
-            <h2 id="today-h" className="font-serif text-[1.2rem] leading-tight font-semibold tracking-[-0.01em] text-forest">
-              {attention.length > 0 ? "Use soon" : "Today"}
-            </h2>
-            {attention.length > 0 ? (
-              <span className="truncate text-[13px] text-mute">
-                {late > 0 ? <span className="font-semibold text-late">{late} past a date</span> : null}
-                {late > 0 && attention.length > late ? " · " : null}
-                {attention.length > late ? `${attention.length - late} to use soon` : null}
-              </span>
-            ) : null}
-          </div>
-          {attention.length > 0 ? (
-            <>
-              <ul className="divide-y divide-line">{shownAttention.map(row)}</ul>
-              {attention.length > 3 ? (
-                <button onClick={() => setShowAll((v) => !v)} className="min-h-11 w-full border-t border-line px-4 text-left text-[14px] font-semibold text-leaf">
-                  {showAll ? "Show fewer" : `Show all ${attention.length}`}
-                </button>
-              ) : null}
-            </>
-          ) : (
-            <p className="flex items-center gap-2.5 px-4 pt-1 pb-3.5 text-[14.5px] text-mute">
-              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ok-bg text-ok" aria-hidden="true">
-                <IconCheck className="size-3.5" />
-              </span>
-              Nothing needs using up in the next two weeks.
-            </p>
-          )}
-          <Reminders lent={lent} longLent={longLent} seasonal={seasonal} />
-        </section>
-      ) : null}
-
-      {places && places.length > 0 && isChristmasRun() ? <ChristmasCard householdId={current.householdId} members={members} me={session.user.id} version={version} /> : null}
-
       <section className="flex flex-col gap-3" aria-labelledby="places-h">
         <h2 id="places-h" className="sr-only">
           Places
@@ -374,7 +312,14 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
             onInterests={(interests) => saveLayout({ ...layout, interests })}
           />
         ) : (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+          <ul
+            className={
+              tileCount > 4
+                ? // A row you swipe through on phones, so everything else on Home is still near the top; the next tile peeks in.
+                  "-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 [&>li]:w-[44%] [&>li]:shrink-0 [&>li]:snap-start sm:[&>li]:w-auto"
+                : "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4"
+            }
+          >
             {groups.map((g, i) => (
               <GroupCard key={g.type} group={g} index={i} late={sumOver(lateIn, g.places)} soon={sumOver(soonIn, g.places)} shared={guests} big />
             ))}
@@ -392,12 +337,56 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
         ) : null}
       </section>
 
-      {oldest.length > 0 ? (
-        <section aria-labelledby="first-h" className="flex flex-col gap-2.5">
-          <SectionLabel id="first-h">Longest stored</SectionLabel>
-          <ItemList>{oldest.map(row)}</ItemList>
+      {places && places.length > 0 ? (
+        <BasketCard
+          householdId={current.householdId}
+          placeIds={new Set(places.map((p) => p.id))}
+          version={version}
+          onDone={(message) => {
+            refresh();
+            announce(message, null);
+          }}
+        />
+      ) : null}
+
+      {places && places.length > 0 && total === 0 ? (
+        <FirstThingsTip />
+      ) : places && places.length > 0 ? (
+        <section aria-labelledby="today-h" className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-card shadow-[var(--shadow-card)]">
+          <div className="flex items-baseline justify-between gap-3 px-4 pt-3.5 pb-1">
+            <h2 id="today-h" className="font-serif text-[1.2rem] leading-tight font-semibold tracking-[-0.01em] text-forest">
+              {attention.length > 0 ? "Use soon" : "Today"}
+            </h2>
+            {attention.length > 0 ? (
+              <span className="truncate text-[13px] text-mute">
+                {late > 0 ? <span className="font-semibold text-late">{late} past a date</span> : null}
+                {late > 0 && attention.length > late ? " · " : null}
+                {attention.length > late ? `${attention.length - late} to use soon` : null}
+              </span>
+            ) : null}
+          </div>
+          {attention.length > 0 ? (
+            <>
+              <ul className="divide-y divide-line">{shownAttention.map(row)}</ul>
+              {attention.length > 2 ? (
+                <button onClick={() => setShowAll((v) => !v)} className="min-h-11 w-full border-t border-line px-4 text-left text-[14px] font-semibold text-leaf">
+                  {showAll ? "Show fewer" : `Show all ${attention.length}`}
+                </button>
+              ) : null}
+            </>
+          ) : (
+            <p className="flex items-center gap-2.5 px-4 pt-1 pb-3.5 text-[14.5px] text-mute">
+              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ok-bg text-ok" aria-hidden="true">
+                <IconCheck className="size-3.5" />
+              </span>
+              Nothing needs using up in the next two weeks.
+            </p>
+          )}
+          <Reminders lent={lent} longLent={longLent} seasonal={seasonal} />
         </section>
       ) : null}
+
+      {places && places.length > 0 && isChristmasRun() ? <ChristmasCard householdId={current.householdId} members={members} me={session.user.id} version={version} /> : null}
 
       <CustomiseHomeSheet open={customising} onClose={() => setCustomising(false)} types={myKinds} layout={layout} onChange={saveLayout} />
       <AddPlaceSheet open={adding} onClose={() => setAdding(false)} householdId={current.householdId} onAdded={refresh} />

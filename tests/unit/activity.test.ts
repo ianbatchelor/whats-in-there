@@ -14,6 +14,7 @@ describe("activitySentence", () => {
     expect(activitySentence({ action: "add", delta: 2.5, itemName: "Milk", unit: "l", at: "" })).toBe("added 2.5 litres of Milk");
     expect(activitySentence({ action: "move", delta: 0, itemName: "Camping tent", unit: "item", at: "" }, "Garage")).toBe("moved Camping tent to Garage");
     expect(activitySentence({ action: "adjust", delta: 0, itemName: "Camping tent", unit: "item", at: "", edited: true })).toBe("edited Camping tent");
+    expect(activitySentence({ action: "remove", delta: -1, itemName: "Chicken thighs", unit: "pack", at: "", thrown: true })).toBe("threw away 1 pack of Chicken thighs");
     expect(activitySentence({ action: "undo", delta: 1, itemName: "Peas", unit: "pack", at: "" })).toBe("undid a change to Peas");
   });
 });

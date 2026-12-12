@@ -9,6 +9,8 @@ type Row = {
   edited?: boolean;
   /** For lending: who it went to, or who gave it back. */
   person?: string | null;
+  /** Taken out because it was thrown away. */
+  thrown?: boolean;
 };
 
 /** "added 2 portions of Chicken curry", read after the person's name. `toPlace` names where a move went. */
@@ -22,7 +24,7 @@ export function activitySentence(r: Row, toPlace?: string): string {
     case "add":
       return `added ${what}`;
     case "remove":
-      return `took out ${what}`;
+      return r.thrown ? `threw away ${what}` : `took out ${what}`;
     case "undo":
       return `undid a change to ${r.itemName}`;
     case "lend":

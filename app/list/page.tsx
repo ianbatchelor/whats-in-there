@@ -287,7 +287,11 @@ function Row({
   onPutAway?: () => void;
 }) {
   const bought = !!item.boughtAt;
-  const amount = item.quantity === 1 && item.unit === "item" ? null : formatQuantity(item.quantity, item.unit);
+  // "Eggs · 12" reads better than "Eggs · 12 items"; packs and weights keep their unit.
+  const amount = item.quantity === 1 && item.unit === "item" ? null : item.unit === "item" ? String(item.quantity) : formatQuantity(item.quantity, item.unit);
+  // Where it goes only matters once it's bought, so the picker waits for the basket (or shows a choice already made).
+  const showSpot = bought || !!spotName;
+  const extra = item.brand ? item.brand : addedBy ? `added by ${addedBy}` : null;
   return (
     <li className="flex items-center gap-3 border-b border-line py-2 pr-2 pl-3 last:border-b-0" aria-busy={busy || undefined}>
       <button
@@ -308,7 +312,9 @@ function Row({
           {item.name}
           {amount && !bought ? <span className="font-normal text-mute"> · {amount}</span> : null}
         </p>
+        {showSpot || extra ? (
         <div className="flex min-w-0 items-center gap-1.5 text-[13px] text-mute">
+          {showSpot ? (
           <label className="relative inline-flex min-h-8 min-w-0 shrink items-center gap-1 rounded-full bg-sunk pr-2.5 pl-3 font-medium text-fg/80 focus-within:ring-2 focus-within:ring-leaf/40">
             <span className="truncate">{spotName ?? "Goes in…"}</span>
             <span aria-hidden="true" className="text-[12px]">
@@ -329,8 +335,10 @@ function Row({
               ))}
             </select>
           </label>
-          {item.brand ? <span className="min-w-0 truncate">{item.brand}</span> : addedBy ? <span className="min-w-0 truncate">added by {addedBy}</span> : null}
+          ) : null}
+          {extra ? <span className="min-w-0 truncate">{extra}</span> : null}
         </div>
+        ) : null}
         {have && !bought ? <p className="truncate text-[13px] font-semibold text-leaf">{haveLine(have)}</p> : null}
       </div>
       {onPutAway ? (

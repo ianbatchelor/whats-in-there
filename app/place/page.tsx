@@ -23,7 +23,7 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Tip } from "@/components/ui/Tip";
 import { Toast } from "@/components/ui/Toast";
-import { IconChevronLeft, IconChevronRight, IconGrid, IconList, IconLock, IconPencil, IconPeople, IconPlus, IconSearch, IconStack, IconSticker } from "@/components/ui/icons";
+import { IconChevronLeft, IconChevronRight, IconGrid, IconList, IconLock, IconMore, IconPencil, IconPeople, IconPlus, IconSearch, IconStack, IconSticker } from "@/components/ui/icons";
 import { PlacePhoto } from "@/components/art/PlacePhoto";
 import { BoxCover } from "@/components/place/BoxCover";
 import { pickPeeks, toPeek, type Peek } from "@/lib/domain/boxLook";
@@ -46,6 +46,7 @@ import { groupByCategory, looksLikeBooks } from "@/lib/domain/manyItems";
 import { TakeOutSheet } from "@/components/stock/TakeOutSheet";
 import { EditPlaceSheet } from "@/components/stock/EditPlaceSheet";
 import { StickerSheet } from "@/components/stickers/StickerSheet";
+import { Sheet } from "@/components/ui/Sheet";
 import { useCollapsingHeader } from "@/components/common/useCollapsingHeader";
 import { AddPlaceTile, PlaceCard } from "@/components/home/PlaceCard";
 import { AddPlaceSheet } from "@/components/home/AddPlaceSheet";
@@ -72,6 +73,7 @@ function Place({ me }: { me: string }) {
   const [many, setMany] = useState(false);
   const [editing, setEditing] = useState<false | "edit" | "remove">(false);
   const [sticker, setSticker] = useState(false);
+  const [menu, setMenu] = useState(false);
   const [open, setOpen] = useState<StockItem | null>(null);
   const [category, setCategory] = useState<string | null>(null);
   /** On a bookshelf: show only books being read, finished or not read yet. */
@@ -381,21 +383,15 @@ function Place({ me }: { me: string }) {
           </span>
           <div className="flex shrink-0 gap-2">
             {place.parentId ? null : <NotifyBell kind="place" id={place.id} tone="onPhoto" />}
+            {/* One labelled menu instead of a row of unlabelled icons: what each does is written out. */}
             <button
               hidden={guest}
-              onClick={() => setSticker(true)}
-              aria-label={`Sticker and QR label for ${place.name}`}
+              onClick={() => setMenu(true)}
+              aria-label={`More for ${place.name}`}
+              aria-haspopup="dialog"
               className="grid size-11 place-items-center rounded-full bg-[#fffdf8]/92 text-[#17242a] shadow-[var(--shadow-card)] backdrop-blur transition hover:bg-[#fffdf8]"
             >
-              <IconSticker className="size-5" />
-            </button>
-            <button
-              hidden={guest}
-              onClick={() => setEditing("edit")}
-              aria-label={`Edit ${place.name}`}
-              className="grid size-11 place-items-center rounded-full bg-[#fffdf8]/92 text-[#17242a] shadow-[var(--shadow-card)] backdrop-blur transition hover:bg-[#fffdf8]"
-            >
-              <IconPencil className="size-[18px]" />
+              <IconMore className="size-5" />
             </button>
           </div>
         </div>
@@ -757,6 +753,43 @@ function Place({ me }: { me: string }) {
         />
       ) : null}
       {sticker ? <StickerSheet open={sticker} onClose={() => setSticker(false)} place={place} /> : null}
+      <Sheet open={menu} onClose={() => setMenu(false)} title={place.name}>
+        <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-card">
+          {[
+            { label: place.parentId ? "Edit this box" : "Edit this place", hint: "Name, kind and photo", Icon: IconPencil, run: () => setEditing("edit") },
+            { label: "Sticker and QR label", hint: "Tap or scan to open this page", Icon: IconSticker, run: () => setSticker(true) },
+            ...(place.parentId ? [] : [{ label: "Who else uses this?", hint: "Share it with family or a neighbour", Icon: IconPeople, run: () => setSharing(true) }]),
+          ].map(({ label, hint, Icon, run }) => (
+            <li key={label}>
+              <button
+                onClick={() => {
+                  setMenu(false);
+                  run();
+                }}
+                className="flex min-h-14 w-full items-center gap-3.5 px-4 py-2.5 text-left transition hover:bg-sunk"
+              >
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sage text-forest">
+                  <Icon className="size-[18px]" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-semibold">{label}</span>
+                  <span className="block text-[13px] text-mute">{hint}</span>
+                </span>
+                <IconChevronRight className="size-4 shrink-0 text-mute/60" />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <button
+          onClick={() => {
+            setMenu(false);
+            setEditing("remove");
+          }}
+          className="mt-3 min-h-11 w-full text-[15px] font-semibold text-warn"
+        >
+          Remove {place.parentId ? "this box" : "this place"}…
+        </button>
+      </Sheet>
       <Toast toast={toast} onDone={clear} />
     </AppShell>
   );

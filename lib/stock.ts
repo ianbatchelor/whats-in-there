@@ -218,8 +218,15 @@ export async function addMany(items: NewItem[], onProgress?: (done: number) => v
   return { added: items.length - failed.length, failed };
 }
 
-export async function takeOut(item: StockItem, amount: number): Promise<{ item: StockItem; movementId: string | null }> {
-  const { data, error } = await supabase().rpc("remove_stock", { p_item: item.id, p_amount: amount, p_expected_version: item.version });
+/** Takes some out. `thrown` records it as thrown away rather than used (needs the 7 Dec 2026 database update). */
+export async function takeOut(item: StockItem, amount: number, thrown = false): Promise<{ item: StockItem; movementId: string | null }> {
+  const { data, error } = await supabase().rpc("remove_stock", {
+    p_item: item.id,
+    p_amount: amount,
+    p_expected_version: item.version,
+    // Only sent when needed, so taking things out keeps working before the database update is run.
+    ...(thrown ? { p_thrown: true } : {}),
+  });
   if (error) throw error;
   const updated = toItem(data as Row);
   return { item: updated, movementId: await latestMovementId(item.id, "remove") };
@@ -345,6 +352,8 @@ export type Movement = {
   toLocationId: string | null;
   /** For lending: who it went to, or who gave it back. */
   person: string | null;
+  /** Taken out because it was thrown away, not used. */
+  thrown: boolean;
 };
 
 /**
@@ -369,6 +378,7 @@ function movementFields(r: Row) {
     edited: r.action === "adjust" && r.notes === "edited",
     toLocationId: (r.to_location_id as string | null | undefined) ?? null,
     person: r.action === "lend" || r.action === "return" ? ((r.notes as string | null | undefined) ?? null) : null,
+    thrown: r.action === "remove" && r.notes === "thrown away",
   };
 }
 

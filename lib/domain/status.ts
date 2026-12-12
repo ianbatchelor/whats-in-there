@@ -14,8 +14,8 @@ export type ItemStatus = { tone: StatusTone; label: string; /** Fuller wording f
 
 type Dated = Pick<StockItem, "useByDate" | "bestBeforeDate" | "frozenAt" | "drinkFrom" | "drinkUntil" | "savedFor">;
 
-/** Months in the freezer after which the label turns amber as a nudge. */
-export const LONG_FROZEN_MONTHS = 6;
+/** Months in the freezer after which the label turns amber as a nudge to use it. */
+export const LONG_FROZEN_MONTHS = 3;
 
 export function daysBetween(a: string, b: string): number | null {
   const pa = parseIsoDate(a.slice(0, 10));
@@ -36,6 +36,15 @@ function span(days: number): string {
 export function itemStatus(item: Dated, today: string = todayIso()): ItemStatus | null {
   const wine = wineStatus(item, Number(today.slice(0, 4)));
   if (wine) return { tone: wine.tone, label: wine.label, detail: wine.detail };
+  // In the freezer the clock that matters is how long it's been in, so frozen things always say that,
+  // even when a printed date was entered. The printed date stays in the item's details.
+  if (item.frozenAt) {
+    const age = storageAge(item.frozenAt, today);
+    if (!age) return null;
+    const long = monthsBetween(item.frozenAt.slice(0, 10), today) >= LONG_FROZEN_MONTHS;
+    const detail = `Frozen ${formatDay(item.frozenAt)}`;
+    return { tone: long ? "soon" : "plain", label: age === "today" ? "Frozen today" : `${age} in`, detail };
+  }
   const printed = [
     item.useByDate ? { date: item.useByDate, kind: "use by" } : null,
     item.bestBeforeDate ? { date: item.bestBeforeDate, kind: "best before" } : null,
@@ -56,18 +65,22 @@ export function itemStatus(item: Dated, today: string = todayIso()): ItemStatus 
       return { tone: "ok", label: short, detail: full };
     }
   }
-  if (item.frozenAt) {
-    const age = storageAge(item.frozenAt, today);
-    if (!age) return null;
-    const long = monthsBetween(item.frozenAt.slice(0, 10), today) >= LONG_FROZEN_MONTHS;
-    const detail = `Frozen ${formatDay(item.frozenAt)}`;
-    return { tone: long ? "soon" : "plain", label: age === "today" ? "Frozen today" : `${age} in`, detail };
-  }
   return null;
 }
 
-/** Things that deserve a look: past a printed date or close to one. Long-frozen things are a nudge, not counted here. */
+/** "Best before 15 Jan 2027": the earliest printed date, for details shown beside the time frozen. */
+export function printedDate(item: Pick<StockItem, "useByDate" | "bestBeforeDate">): string | null {
+  const dates = [
+    item.useByDate ? { date: item.useByDate, word: "Use by" } : null,
+    item.bestBeforeDate ? { date: item.bestBeforeDate, word: "Best before" } : null,
+  ].filter((d): d is { date: string; word: string } => d !== null);
+  dates.sort((a, b) => a.date.localeCompare(b.date));
+  return dates[0] ? `${dates[0].word} ${formatDay(dates[0].date)}` : null;
+}
+
+/** Things that deserve a look: past a printed date or close to one. Frozen things are a nudge, not counted here. */
 export function needsAttention(item: Dated, today: string = todayIso()): boolean {
+  if (item.frozenAt) return false;
   const s = itemStatus(item, today);
   return !!s && (s.tone === "late" || (s.tone === "soon" && !!(item.useByDate || item.bestBeforeDate || item.drinkUntil)));
 }

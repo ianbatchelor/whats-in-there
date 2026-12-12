@@ -14,8 +14,8 @@ import { Stepper } from "./Stepper";
 import { bottles, isWine, ItemTile, itemTitle, StatusPill } from "./ItemRow";
 import { colourInfo } from "@/lib/domain/wine";
 import { WineNotesList, WineRating } from "./WineNotes";
-import { itemStatus } from "@/lib/domain/status";
-import { IconBasket, IconCheck, IconHandOver, IconMove, IconPencil } from "@/components/ui/icons";
+import { itemStatus, printedDate } from "@/lib/domain/status";
+import { IconBasket, IconBin, IconCheck, IconHandOver, IconMove, IconPencil } from "@/components/ui/icons";
 import { addToList } from "@/lib/shopping";
 import { fromStock } from "@/lib/domain/shopping";
 import { askBackMessage, isLongLent, lentFor } from "@/lib/domain/lending";
@@ -137,13 +137,19 @@ function Body({
   const amount = counted ? count : roundQty(Number(typed.replace(",", ".")));
   const all = roundQty(amount) === qty;
 
-  async function submit(chosen: number) {
+  async function submit(chosen: number, thrown = false) {
     setError(null);
     const check = checkRemoval(qty, chosen, item.unit);
     if (!check.ok) return setError(friendlyError(check.reason));
     setBusy(true);
     try {
-      const { item: after, movementId } = await takeOut(item, chosen);
+      const { item: after, movementId } = await takeOut(item, chosen, thrown);
+      if (thrown) {
+        if (canList && rebuy && !listed && roundQty(chosen) === qty) await addToList(householdId!, fromStock(item)).catch(() => {});
+        onChanged(`Threw away ${roundQty(chosen) === qty ? item.productName : `${formatQuantity(chosen, item.unit)} of ${item.productName}`}`, movementId);
+        onClose();
+        return;
+      }
       // Used the last of it: on the list for next time, if asked. The take-out stands either way.
       if (canList && rebuy && !listed && roundQty(chosen) === qty) await addToList(householdId!, fromStock(item)).catch(() => {});
       onTaken(item, after, chosen, movementId);
@@ -162,6 +168,12 @@ function Body({
   }
 
   const addedBy = item.addedBy ? names.get(item.addedBy) : undefined;
+  // Taking the last of it offers "Add it to the shopping list" as a tick box, so the button would say it twice.
+  const rebuyBox = all && canList && !listed && !wine;
+  const listButton = canList && (!rebuyBox || listed);
+  // Food that's past its date, or close to it, may well go in the bin rather than be eaten.
+  const tone = itemStatus(item)?.tone;
+  const mayBin = !keep && !wine && !item.lentTo && (tone === "late" || tone === "soon");
 
   async function addToShopping() {
     setError(null);
@@ -213,7 +225,7 @@ function Body({
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-mute">
             {/* A far-off date would read twice ("6 Dec", then "Best before 6 Dec 2026"), so the pill is only for dates that need acting on. */}
             {itemStatus(item)?.tone === "ok" ? null : <StatusPill item={item} />}
-            <span>{[placeName, itemStatus(item)?.detail].filter(Boolean).join(" · ")}</span>
+            <span>{[placeName, itemStatus(item)?.detail, item.frozenAt ? printedDate(item) : null].filter(Boolean).join(" · ")}</span>
           </p>
           {wine ? <p className="text-sm text-mute">{[colourInfo(item.wineColour)?.label, item.grape, item.region].filter(Boolean).join(" · ")}</p> : null}
           <p className="text-sm text-mute">
@@ -313,14 +325,14 @@ function Body({
               }}
             /> : null}
 
-          <div className={canList ? "grid grid-cols-2 gap-2" : keep && !item.lentTo ? "grid grid-cols-3 gap-2" : "flex gap-2"}>
+          <div className={listButton ? "grid grid-cols-2 gap-2" : keep && !item.lentTo ? "grid grid-cols-3 gap-2" : "flex gap-2"}>
             <Button variant="ghost" className="min-h-11 flex-1 px-3" onClick={() => setMode("edit")}>
               <IconPencil className="size-[18px]" /> Edit
             </Button>
             <Button variant="ghost" className="min-h-11 flex-1 px-3" onClick={() => setMode("move")}>
               <IconMove className="size-[18px]" /> Move to…
             </Button>
-            {canList ? (
+            {listButton ? (
               <Button variant="ghost" className="col-span-2 min-h-11 px-3" onClick={addToShopping} disabled={busy || listed} aria-live="polite">
                 {listed ? <IconCheck className="size-[18px]" /> : <IconBasket className="size-[18px]" />}{" "}
                 {listed ? "On the shopping list" : "Add to shopping list"}
@@ -363,7 +375,9 @@ function Body({
                     ? "Remove it"
                     : `Remove ${formatQuantity(amount || 0, item.unit)}`
                   : single
-                    ? "Take it out"
+                    ? mayBin
+                      ? "Used it"
+                      : "Take it out"
                     : all
                       ? "Take out all"
                       : `Take out ${formatQuantity(amount || 0, item.unit)}`}
@@ -374,7 +388,12 @@ function Body({
                 </Button>
               ) : null}
             </div>
-            {all && canList && !listed && !wine ? (
+            {mayBin && amount ? (
+              <Button variant="ghost" className="min-h-11" busy={busy} onClick={() => submit(amount, true)}>
+                <IconBin className="size-[18px]" /> {all ? "Threw it away" : `Threw ${formatQuantity(amount, item.unit)} away`}
+              </Button>
+            ) : null}
+            {rebuyBox ? (
               <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
                 <input type="checkbox" checked={rebuy} onChange={(e) => setRebuy(e.target.checked)} className="size-5 accent-[var(--color-go)]" />
                 Add it to the shopping list
@@ -384,7 +403,9 @@ function Body({
               <p className="text-xs text-mute">
                 {keep
                   ? "Given away, sold or gone? It moves to history. You can undo straight after."
-                  : "It will move to history as used up. You can undo straight after."}
+                  : mayBin
+                    ? "Either way it moves to history. You can undo straight after."
+                    : "It will move to history as used up. You can undo straight after."}
               </p>
             ) : null}
           </div>
@@ -423,7 +444,7 @@ function describe(m: Movement, item: StockItem, names: Map<string, string>): str
     case "add":
       return `${who} added ${amount}`;
     case "remove":
-      return `${who} took out ${amount}`;
+      return m.thrown ? `${who} threw away ${amount}` : `${who} took out ${amount}`;
     case "undo":
       return `${who} undid a change`;
     case "lend":
