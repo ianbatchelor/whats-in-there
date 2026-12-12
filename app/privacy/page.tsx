@@ -103,6 +103,12 @@ export default function PrivacyPage() {
         Either side can end it at any time.
       </p>
       <p>
+        When you share a present list, a place, a group list or a Book Club, the app also shows the names of people you already share
+        something with, so you can ask them without a new link. Ticking someone sends them a request (in the app, and as a phone
+        notification if they have those on); nothing is shared until they say yes, and they can say no. We keep the request and their
+        answer.
+      </p>
+      <p>
         Someone with a book wish list link can also suggest a book for it, or start a book list of their own, giving only a first
         name. We store that name with the books they add, and their list shows in the household that sent the link, so the
         household can get them a book. Their list is kept from the same browser with a private key; they can remove it at any time.

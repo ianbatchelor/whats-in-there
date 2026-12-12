@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { EmailFirst, useIsTrial } from "@/components/account/AddEmail";
+import { PeopleYouKnow } from "@/components/share/PeopleYouKnow";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
@@ -188,6 +189,7 @@ export function ClubPeopleSheet({
                 Stop the link
               </Button>
             ) : null}
+            {full ? null : <PeopleYouKnow kind="club" targetId={club.id} open={open} />}
           </>
         ) : null}
 

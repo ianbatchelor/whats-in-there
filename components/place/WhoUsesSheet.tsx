@@ -2,6 +2,7 @@
 
 import { EmailFirst, useIsTrial } from "@/components/account/AddEmail";
 import { PeopleLink } from "@/components/common/PeopleLink";
+import { PeopleYouKnow } from "@/components/share/PeopleYouKnow";
 import { useEffect, useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
@@ -232,6 +233,8 @@ export function WhoUsesSheet({
             <p className="text-[14px] text-mute">Family you add on the People page show up here, ready to let in.</p>
           )}
         </section>
+
+        <PeopleYouKnow kind="place" targetId={place.id} open={open} title="Others you know" exclude={family.map((m) => m.userId)} />
 
         {others.length > 0 ? (
           <section aria-labelledby="place-others" className="flex flex-col gap-2">

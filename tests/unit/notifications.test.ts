@@ -21,6 +21,8 @@ const due = (over: Partial<Due>): Due => ({
 
 describe("notification wording", () => {
   it("says Book Club news as written, under the club's name", () => {
+    const ask = message(due({ target_kind: "invite", target_id: "r1", things: ["Ian would like to share the Garage freezer with you"] }));
+    expect(ask).toMatchObject({ title: "Want to join?", body: "Ian would like to share the Garage freezer with you", url: "/" });
     const one = message(due({ target_kind: "book_club", target_id: "c1", list_title: "Thursday readers", list_kind: "book_club", things: ["Gus asked to borrow Rebecca"] }));
     expect(one.title).toBe("Thursday readers");
     expect(one.body).toBe("Gus asked to borrow Rebecca");

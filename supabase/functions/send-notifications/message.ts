@@ -5,7 +5,7 @@
 export type Due = {
   event_ids: number[];
   recipient: string;
-  target_kind: "wish_list" | "list" | "place" | "book_club";
+  target_kind: "wish_list" | "list" | "place" | "book_club" | "invite";
   target_id: string;
   actors: string[];
   things: string[];
@@ -78,6 +78,10 @@ export function message(d: Due): Message {
     // Each Book Club event is a whole sentence ("Gus asked to borrow Rebecca").
     const body = d.total <= 1 ? short(d.things[0] ?? "Something's happened", 160) : `${short(d.things[0] ?? "", 100)}, and ${d.total - 1} more`;
     return { title: d.list_title ?? "Book Club", body, url: "/book-clubs/", thread: `club:${d.target_id}` };
+  }
+  if (d.target_kind === "invite") {
+    // "Ian would like to share the Garage freezer with you". Each request is its own notification.
+    return { title: "Want to join?", body: short(d.things[0] ?? "Someone would like to share something with you", 160), url: "/", thread: `invite:${d.target_id}` };
   }
   if (d.target_kind === "place") {
     const took = d.took ?? 0;
