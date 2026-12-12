@@ -4,7 +4,7 @@
 \set dos '''b2b2b2b2-0000-0000-0000-0000000000f2'''
 
 reset role;
-insert into auth.users (id, email) values (:una, 'una@example.com'), (:dos, 'dos@example.com');
+insert into auth.users (id, email) values (:una, 'una.settings@example.com'), (:dos, 'dos.settings@example.com');
 
 set role authenticated;
 select tests.login(:una);
