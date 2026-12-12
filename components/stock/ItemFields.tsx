@@ -166,6 +166,7 @@ export function DetailFields({
   check,
   skip = [],
   frozenHint,
+  notes = true,
 }: {
   fields: ItemFields;
   draft: ItemDraft;
@@ -174,6 +175,8 @@ export function DetailFields({
   /** Details shown elsewhere on the form. */
   skip?: FieldKey[];
   frozenHint?: string;
+  /** Leave notes out (shown elsewhere on the form). */
+  notes?: boolean;
 }) {
   const on = (k: FieldKey) => shows(fields, k) && !skip.includes(k);
   const set = (patch: Partial<ItemDraft>) => onChange({ ...draft, ...patch });
@@ -241,7 +244,7 @@ export function DetailFields({
       {on("section") ? (
         <Field label={L.section!} placeholder={fields.sectionHint} value={draft.category} onChange={(e) => set({ category: e.target.value })} maxLength={40} />
       ) : null}
-      <Field label="Notes" placeholder={fields.notesHint} value={draft.notes} onChange={(e) => set({ notes: e.target.value })} maxLength={500} />
+      {notes ? <Field label="Notes" placeholder={fields.notesHint} value={draft.notes} onChange={(e) => set({ notes: e.target.value })} maxLength={500} /> : null}
     </div>
   );
 }

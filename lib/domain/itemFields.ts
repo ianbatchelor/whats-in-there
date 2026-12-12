@@ -103,7 +103,7 @@ const PROFILES: Record<FieldKind, ItemFields> = {
     labels: { brand: "Author", section: "Genre" },
     sectionHint: "Optional, e.g. Crime or Cookery",
     notesHint: "Optional",
-    moreLabel: "+ Author, genre, notes",
+    moreLabel: "+ Rating, review, dates, genre, ISBN, copies",
     scanTitle: "Photograph the cover",
     scanBlurb: "We'll fill in the title and author for you to check.",
     datesOnPack: false,

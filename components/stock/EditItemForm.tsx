@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { AmountFields, DetailFields, readDraft, type ItemDraft } from "./ItemFields";
 import { fromDraft, toDraft, WineExtras, WineMain } from "./WineFields";
+import { BookExtras, isbnForSave, ReadingChips } from "./BookFields";
+import { checkDetails, hasDetails, sameDetails, type ItemDetails } from "@/lib/domain/itemDetails";
 
 function draftOf(item: StockItem): ItemDraft {
   return {
@@ -52,6 +54,8 @@ export function EditItemForm({
   const [wine, setWine] = useState(() => toDraft(item));
   const [name, setName] = useState(item.productName);
   const [draft, setDraft] = useState<ItemDraft>(() => draftOf(item));
+  const isBook = fields.kind === "book" || hasDetails(item.details);
+  const [detailsState, setDetailsState] = useState<ItemDetails>(() => item.details ?? {});
   const [nameError, setNameError] = useState<string>();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -65,13 +69,18 @@ export function EditItemForm({
     const read = readDraft(fields, draft);
     if (!read.ok) return setError(read.error === "Enter how much there is." ? "Enter how much there is. To clear it out, use Take out instead." : read.error);
     const details = isWine ? fromDraft(wine) : null;
+    const bookDetails = detailsState;
     if (details && !details.ok) return setError(details.error);
+    const book = isBook ? isbnForSave(bookDetails) : null;
+    const problem = book ? checkDetails(book) : null;
+    if (problem) return setError(problem);
     setBusy(true);
     try {
       const after = await updateItem(item, {
         ...read.values,
         productName: productName.slice(0, 120),
         wine: details?.ok ? details.wine : undefined,
+        details: book && !sameDetails(book, item.details) ? book : undefined,
       });
       onSaved(after);
     } catch (err) {
@@ -83,7 +92,7 @@ export function EditItemForm({
   return (
     <form onSubmit={save} className="flex flex-col gap-4" noValidate>
       <Field label={fields.nameLabel} value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoComplete="off" error={nameError} />
-      <AmountFields fields={fields} draft={draft} onChange={setDraft} allowHalves />
+      {isBook ? null : <AmountFields fields={fields} draft={draft} onChange={setDraft} allowHalves />}
       {isWine ? (
         <>
           <WineMain draft={wine} onChange={setWine} />
@@ -91,6 +100,13 @@ export function EditItemForm({
         </>
       ) : null}
       <DetailFields fields={fields} draft={draft} onChange={setDraft} />
+      {isBook ? (
+        <>
+          <ReadingChips details={detailsState} onChange={setDetailsState} />
+          <BookExtras details={detailsState} onChange={setDetailsState} />
+          <AmountFields fields={fields} draft={draft} onChange={setDraft} allowHalves />
+        </>
+      ) : null}
 
       {error ? <Notice>{error}</Notice> : null}
       <div className="flex gap-2">

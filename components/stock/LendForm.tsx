@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { StockItem } from "@/lib/domain/stock";
 import { lendItem, loadLendNames } from "@/lib/stock";
 import { friendlyError } from "@/lib/supabase/errors";
+import { todayIso } from "@/lib/domain/dates";
 import { Field } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
@@ -12,6 +13,7 @@ import { Notice } from "@/components/ui/Notice";
 export function LendForm({ item, onLent, onCancel }: { item: StockItem; onLent: (after: StockItem, to: string) => void; onCancel: () => void }) {
   const [name, setName] = useState("");
   const [recent, setRecent] = useState<string[]>([]);
+  const [on, setOn] = useState(todayIso());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,7 +31,7 @@ export function LendForm({ item, onLent, onCancel }: { item: StockItem; onLent: 
     setError(null);
     setBusy(true);
     try {
-      onLent(await lendItem(item, who), who);
+      onLent(await lendItem(item, who, on && on !== todayIso() ? on : null), who);
     } catch (e) {
       setError(friendlyError(e));
       setBusy(false);
@@ -60,6 +62,7 @@ export function LendForm({ item, onLent, onCancel }: { item: StockItem; onLent: 
           ))}
         </div>
       ) : null}
+      <Field label="When?" type="date" value={on} max={todayIso()} onChange={(e) => setOn(e.target.value)} hint="Change it if they've had it a while already." />
       {error ? <Notice>{error}</Notice> : null}
       <div className="flex gap-2">
         <Button type="submit" className="flex-1" busy={busy}>

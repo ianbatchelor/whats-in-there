@@ -103,8 +103,10 @@ select tests.ok(case when extract(hour from now() at time zone 'Europe/London') 
                      else coalesce((select soon = array['Mince'] and soon_total = 1 from public.place_reminders_due() where recipient = :ian), false) end,
                 'the morning reminder lists what needs using soon');
 select tests.ok((select count(*) = 0 from public.place_reminders_due() where recipient in (:shel, :molly, :pal)), 'only for people following the place');
-select tests.ok((select bool_and(case when extract(isodow from (now() at time zone 'Europe/London')::date) = 6 then frozen = array['Old lamb'] else frozen_total = 0 end)
-                 from public.place_reminders_due() where recipient = :ian), 'long-frozen things only on Saturdays');
+-- Before 9 am there are no reminders at all, so there is nothing to check.
+select tests.ok(case when extract(hour from now() at time zone 'Europe/London') < 9 then true
+                     else (select bool_and(case when extract(isodow from (now() at time zone 'Europe/London')::date) = 6 then frozen = array['Old lamb'] else frozen_total = 0 end)
+                           from public.place_reminders_due() where recipient = :ian) end, 'long-frozen things only on Saturdays');
 insert into public.notify_reminders_sent (user_id, place_id, day)
   values (:ian, (select v::uuid from tests.vars where k = 'pn_freezer'), (now() at time zone 'Europe/London')::date);
 select tests.ok((select count(*) = 0 from public.place_reminders_due() where recipient = :ian), 'once a day');

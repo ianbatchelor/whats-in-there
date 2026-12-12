@@ -125,7 +125,7 @@ export default function PrivacyPage() {
         title and author, and then loads the cover picture from Open Library. Nothing about you or your household is sent with it.
       </p>
       <p>
-        When you add a book to a wish list, your device sends the title you type, or the ISBN read from a book&apos;s barcode, to{" "}
+        When you add a book to a wish list or a bookshelf, your device sends the title you type, or the ISBN read from a book&apos;s barcode, to{" "}
         <b>Open Library</b> to find the book. Barcodes are read on your device, so these photos are not sent anywhere.
       </p>
 
