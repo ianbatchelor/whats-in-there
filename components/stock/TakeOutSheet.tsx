@@ -20,6 +20,8 @@ import { addToList } from "@/lib/shopping";
 import { fromStock } from "@/lib/domain/shopping";
 import { askBackMessage, isLongLent, lentFor } from "@/lib/domain/lending";
 import { EditItemForm } from "./EditItemForm";
+import type { LocationType } from "@/lib/household";
+import { brandLine, fieldsFor } from "@/lib/domain/itemFields";
 import { MovePicker } from "./MovePicker";
 import { LendForm } from "./LendForm";
 
@@ -33,9 +35,12 @@ export function TakeOutSheet({
   onTaken,
   onChanged,
   wine = false,
+  placeType,
 }: {
   item: StockItem | null;
   placeName?: string;
+  /** The kind of place it's in (or, for a box, the place the box is in): decides the details shown and asked for. */
+  placeType?: LocationType;
   /** It's in a wine rack: bottles, vintage and when to drink it. */
   wine?: boolean;
   /** It's in a place for keeping things (a shelf, a wardrobe), not using them up. */
@@ -62,6 +67,7 @@ export function TakeOutSheet({
           onTaken={onTaken}
           onChanged={onChanged}
           wine={wine || isWine(item)}
+          placeType={placeType}
         />
       ) : null}
     </Sheet>
@@ -78,9 +84,11 @@ function Body({
   onTaken,
   onChanged,
   wine,
+  placeType,
 }: {
   item: StockItem;
   placeName?: string;
+  placeType?: LocationType;
   wine: boolean;
   keep: boolean;
   householdId?: string;
@@ -203,7 +211,8 @@ function Body({
               wine ? `${bottles(qty)} left` : null,
               // A book is just there; "1 item left" only makes sense for things that get used up.
               wine ? null : keep && counted && qty === 1 ? null : keep ? formatQuantity(qty, item.unit) : `${formatQuantity(qty, item.unit)} left`,
-              item.brand,
+              brandLine(fieldsFor(wine ? "wine" : placeType, item), item.brand),
+              item.category && fieldsFor(placeType).kind === "book" ? item.category : null,
               addedBy ? `added by ${addedBy}` : null,
             ]
               .filter(Boolean)
@@ -225,6 +234,7 @@ function Body({
         <EditItemForm
           item={item}
           wine={wine}
+          placeType={placeType}
           onCancel={() => setMode("view")}
           onSaved={(after) => {
             onChanged(`Saved changes to ${after.productName}`, null);

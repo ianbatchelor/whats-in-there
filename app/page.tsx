@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldPlaceType } from "@/lib/domain/itemFields";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { Session } from "@supabase/supabase-js";
@@ -363,6 +364,7 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
       <TakeOutSheet
         item={open}
         placeName={open ? placeById.get(open.locationId)?.name : undefined}
+        placeType={open ? fieldPlaceType(open.locationId, placeById) : undefined}
         keep={open ? keptIn(open) : false}
         householdId={current.householdId}
         names={names}

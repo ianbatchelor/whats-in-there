@@ -291,6 +291,8 @@ function Place({ me }: { me: string }) {
   const count = items?.length ?? 0;
   const filtering = filter.trim() !== "" || category !== null || colour !== null;
   const isWineRack = place.type === "wine";
+  // A plain box or shelf takes its details from the place it's in: a shelf in the bookshelf holds books.
+  const fieldType = parent && (place.type === "box" || place.type === "other") ? parent.type : place.type;
   const year = new Date().getFullYear();
   const bottleCount = (items ?? []).reduce((n, i) => n + i.quantity, 0);
   const toDrink = isWineRack ? (items ?? []).filter((i) => drinkSoon(i, year)).length : 0;
@@ -636,6 +638,7 @@ function Place({ me }: { me: string }) {
           announce(isWineRack ? `Added ${item.quantity === 1 ? "a bottle" : `${item.quantity} bottles`} of ${item.productName}` : `Added ${item.productName}`, movementId);
         }}
         onMany={() => setMany(true)}
+        fieldType={fieldType}
       />
       {many ? (
         <AddManySheet
@@ -669,6 +672,7 @@ function Place({ me }: { me: string }) {
         item={open}
         keep={keep}
         wine={isWineRack}
+        placeType={fieldType}
         householdId={guest ? undefined : place.householdId}
         names={names}
         onClose={() => setOpen(null)}

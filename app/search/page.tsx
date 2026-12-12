@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldPlaceType } from "@/lib/domain/itemFields";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import type { Session } from "@supabase/supabase-js";
@@ -267,6 +268,7 @@ function Search({ session }: { session: Session }) {
       <TakeOutSheet
         item={open}
         placeName={open ? placeById.get(open.locationId)?.name : undefined}
+        placeType={open ? fieldPlaceType(open.locationId, placeById) : undefined}
         keep={open ? keptIn(open) : false}
         householdId={current?.householdId}
         names={names}
