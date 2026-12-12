@@ -6,7 +6,7 @@
   --color-card: #ffffff;
   --color-sunk: #efe9de;
   --color-fg: #15211c;
-  --color-mute: #66706b;
+  --color-mute: #5c6661; /* 4.9:1 on the sunk beige, 5.4:1 on the page */
   --color-line: #e7e0d3;
   --color-ice: #edf0e6;
   --color-go: #1e4a38;

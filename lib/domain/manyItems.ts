@@ -108,6 +108,16 @@ function compareWithin(a: Sortable, b: Sortable, byAuthor: boolean): number {
 }
 
 /**
+ * A category as shown on filters and section headings: trimmed, first letter capital, so "dairy"
+ * typed by hand and "Dairy" from a scan read the same and fall in one group. Empty is null.
+ */
+export function categoryLabel(raw: string | null | undefined): string | null {
+  const c = raw?.trim();
+  if (!c) return null;
+  return c.charAt(0).toLocaleUpperCase("en-GB") + c.slice(1);
+}
+
+/**
  * Groups things by category for a sensible order: categories A to Z with "Other" last, books by
  * author's surname then title, everything else by name.
  */

@@ -98,7 +98,7 @@ function UrgencyBadge({ late, soon, short = false, wine = false }: { late: numbe
       {late > 0 ? (
         <>
           <span className="text-[#a63b1a]">
-            {wine ? `${late} past ${short ? "best" : "their best"}` : `${late} past ${short ? "date" : late === 1 ? "its date" : "a date"}`}
+            {wine ? `${late} past ${short ? "best" : "their best"}` : `${late} past ${short ? "date" : late === 1 ? "its date" : "their date"}`}
           </span>
           {soon > 0 ? <span className="text-[#855a0b]">· {soon} soon</span> : null}
         </>
