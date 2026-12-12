@@ -73,8 +73,9 @@ export function coverUrl(id: number, size: "M" | "L" = "M"): string {
 }
 
 /** The cover picture for a book, or null while looking or when there isn't one. Pass null for things that aren't books. */
-export function useBookCover(book: { title: string; author: string | null } | null): string | null {
-  const q = book ? bookQuery(book.title, book.author) : null;
+export function useBookCover(book: { title: string; author: string | null; coverId?: number | null } | null): string | null {
+  // A book found by its barcode already knows its cover: no need to look it up by title.
+  const q = book && !book.coverId ? bookQuery(book.title, book.author) : null;
   const known = q ? memory().get(q.key) : undefined;
   const [found, setFound] = useState<{ key: string; id: Answer } | null>(null);
 
@@ -94,6 +95,7 @@ export function useBookCover(book: { title: string; author: string | null } | nu
     };
   }, [q?.key, known]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (book?.coverId) return coverUrl(book.coverId);
   const id = known ?? (found && q && found.key === q.key ? found.id : 0);
   return id ? coverUrl(id) : null;
 }

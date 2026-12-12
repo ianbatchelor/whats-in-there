@@ -20,6 +20,10 @@ import { addToList } from "@/lib/shopping";
 import { fromStock } from "@/lib/domain/shopping";
 import { askBackMessage, isLongLent, lentFor } from "@/lib/domain/lending";
 import { EditItemForm } from "./EditItemForm";
+import type { LocationType } from "@/lib/household";
+import { brandLine, fieldsFor } from "@/lib/domain/itemFields";
+import { hasDetails } from "@/lib/domain/itemDetails";
+import { BookSummary } from "./BookFields";
 import { MovePicker } from "./MovePicker";
 import { LendForm } from "./LendForm";
 
@@ -33,9 +37,15 @@ export function TakeOutSheet({
   onTaken,
   onChanged,
   wine = false,
+  placeType,
+  onUpdated,
 }: {
   item: StockItem | null;
+  /** After a quick change that leaves the sheet open (a book's reading status or rating). */
+  onUpdated?: () => void;
   placeName?: string;
+  /** The kind of place it's in (or, for a box, the place the box is in): decides the details shown and asked for. */
+  placeType?: LocationType;
   /** It's in a wine rack: bottles, vintage and when to drink it. */
   wine?: boolean;
   /** It's in a place for keeping things (a shelf, a wardrobe), not using them up. */
@@ -62,6 +72,8 @@ export function TakeOutSheet({
           onTaken={onTaken}
           onChanged={onChanged}
           wine={wine || isWine(item)}
+          placeType={placeType}
+          onUpdated={onUpdated}
         />
       ) : null}
     </Sheet>
@@ -69,7 +81,7 @@ export function TakeOutSheet({
 }
 
 function Body({
-  item,
+  item: initial,
   placeName,
   keep,
   householdId,
@@ -78,9 +90,13 @@ function Body({
   onTaken,
   onChanged,
   wine,
+  placeType,
+  onUpdated,
 }: {
   item: StockItem;
   placeName?: string;
+  placeType?: LocationType;
+  onUpdated?: () => void;
   wine: boolean;
   keep: boolean;
   householdId?: string;
@@ -89,6 +105,8 @@ function Body({
   onTaken: (before: StockItem, after: StockItem, amount: number, movementId: string | null) => void;
   onChanged: (message: string, movementId: string | null) => void;
 }) {
+  // A quick change (a book's reading status) saves straight away; later edits start from that.
+  const [item, setItem] = useState(initial);
   const [mode, setMode] = useState<"view" | "edit" | "move" | "lend" | "rate">("view");
   /** Bottles left after opening one, while asking how it was. */
   const [left, setLeft] = useState(0);
@@ -215,7 +233,8 @@ function Body({
               wine ? `${bottles(qty)} left` : null,
               // A book is just there; "1 item left" only makes sense for things that get used up.
               wine ? null : keep && counted && qty === 1 ? null : keep ? formatQuantity(qty, item.unit) : `${formatQuantity(qty, item.unit)} left`,
-              item.brand,
+              brandLine(fieldsFor(wine ? "wine" : placeType, item), item.brand),
+              item.category && fieldsFor(placeType).kind === "book" ? item.category : null,
               addedBy ? `added by ${addedBy}` : null,
             ]
               .filter(Boolean)
@@ -237,6 +256,7 @@ function Body({
         <EditItemForm
           item={item}
           wine={wine}
+          placeType={placeType}
           onCancel={() => setMode("view")}
           onSaved={(after) => {
             onChanged(`Saved changes to ${after.productName}`, null);
@@ -297,7 +317,15 @@ function Body({
             </div>
           ) : null}
 
-          <div className={listButton ? "grid grid-cols-2 gap-2" : "flex gap-2"}>
+          {!wine && (fieldsFor(placeType).kind === "book" || hasDetails(item.details)) ? <BookSummary
+              item={item}
+              onSaved={(after) => {
+                setItem(after);
+                onUpdated?.();
+              }}
+            /> : null}
+
+          <div className={listButton ? "grid grid-cols-2 gap-2" : keep && !item.lentTo ? "grid grid-cols-3 gap-2" : "flex gap-2"}>
             <Button variant="ghost" className="min-h-11 flex-1 px-3" onClick={() => setMode("edit")}>
               <IconPencil className="size-[18px]" /> Edit
             </Button>

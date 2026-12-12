@@ -3,8 +3,8 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import type { LocationType } from "@/lib/household";
 import type { StockItem } from "@/lib/domain/stock";
-import { isCounted, roundQty, type StockUnit } from "@/lib/domain/quantity";
 import { todayIso } from "@/lib/domain/dates";
+import { fieldsFor, shows } from "@/lib/domain/itemFields";
 import { readerError, type ExtractField, type LabelReading } from "@/lib/domain/extraction";
 import { addItem } from "@/lib/stock";
 import { discardLabelPhoto, readLabelPhoto, shrinkPhoto, uploadLabelPhoto } from "@/lib/labelPhoto";
@@ -15,22 +15,15 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Spinner } from "@/components/ui/Spinner";
 import { IconCamera, IconStack } from "@/components/ui/icons";
-import { Stepper } from "./Stepper";
 import { placeType } from "@/components/home/placeTypes";
+import { AmountFields, DetailFields, EMPTY_DRAFT, FrozenOnField, readDraft, type ItemDraft } from "./ItemFields";
 import { useAiConsent } from "@/components/stock/AiConsent";
 import { EMPTY_WINE, fromDraft, toDraft, WineExtras, WineMain, type WineDraft } from "./WineFields";
 import { bottles } from "./ItemRow";
+import { BookExtras, BookFinder, BookSuggestions, isbnForSave, ReadingChips } from "./BookFields";
+import { checkDetails, type ItemDetails } from "@/lib/domain/itemDetails";
+import type { FoundBook } from "@/lib/books";
 
-export const UNITS: { value: StockUnit; label: string }[] = [
-  { value: "item", label: "Items" },
-  { value: "portion", label: "Portions" },
-  { value: "pack", label: "Packs" },
-  { value: "g", label: "g" },
-  { value: "kg", label: "kg" },
-  { value: "ml", label: "ml" },
-  { value: "l", label: "litres" },
-];
-export const SIZE_UNITS: StockUnit[] = ["g", "kg", "ml", "l"];
 const CHECK_HINT = "From the photo. Worth a quick check.";
 
 const MAX_SHOTS = 3;
@@ -60,6 +53,7 @@ export function AddItemSheet({
   places,
   onPickPlace,
   onMany,
+  fieldType,
   ref,
 }: {
   open: boolean;
@@ -71,23 +65,22 @@ export function AddItemSheet({
   onPickPlace?: (place: SheetPlace) => void;
   /** When given, offers to add a whole shelf or rail from one photo instead. */
   onMany?: () => void;
+  /** The kind of place that decides the details asked for, when it isn't the place's own (a shelf inside a bookshelf). */
+  fieldType?: LocationType;
   ref?: Ref<AddItemHandle>;
 }) {
-  const isFreezer = place.type === "freezer";
-  const isWine = place.type === "wine";
+  const fields = fieldsFor(fieldType ?? place.type);
+  const isFreezer = shows(fields, "frozenOn");
+  const isWine = fields.kind === "wine";
+  const freshDraft = (): ItemDraft => ({ ...EMPTY_DRAFT, frozenAt: isFreezer ? todayIso() : "" });
   const [wine, setWine] = useState<WineDraft>(EMPTY_WINE);
   const [guessed, setGuessed] = useState(false);
   const [name, setName] = useState("");
-  const [unit, setUnit] = useState<StockUnit>("item");
-  const [amount, setAmount] = useState("1");
-  const [frozenAt, setFrozenAt] = useState(todayIso());
+  const [draft, setDraft] = useState<ItemDraft>(freshDraft);
   const [more, setMore] = useState(false);
-  const [useBy, setUseBy] = useState("");
-  const [bestBefore, setBestBefore] = useState("");
-  const [brand, setBrand] = useState("");
-  const [size, setSize] = useState("");
-  const [sizeUnit, setSizeUnit] = useState<StockUnit>("g");
-  const [notes, setNotes] = useState("");
+  const isBook = fields.kind === "book";
+  const [book, setBook] = useState<ItemDetails>({});
+  const [picked, setPicked] = useState<{ title: string; author: string | null; coverId: number | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | undefined>();
@@ -136,16 +129,10 @@ export function AddItemSheet({
 
   function reset() {
     setName("");
-    setUnit("item");
-    setAmount("1");
-    setFrozenAt(todayIso());
+    setDraft(freshDraft());
     setMore(false);
-    setUseBy("");
-    setBestBefore("");
-    setBrand("");
-    setSize("");
-    setSizeUnit("g");
-    setNotes("");
+    setBook({});
+    setPicked(null);
     setWine(EMPTY_WINE);
     setGuessed(false);
     setError(null);
@@ -161,31 +148,30 @@ export function AddItemSheet({
     onClose();
   }
 
-  function pickUnit(u: StockUnit) {
-    if (isCounted(u) !== isCounted(unit)) setAmount(isCounted(u) ? "1" : "");
-    setUnit(u);
-  }
-
   function fill(r: LabelReading) {
     setName(r.productName);
     setNameError(undefined);
-    setUnit(r.unit);
-    setAmount(String(r.quantity));
-    setBrand(r.brand);
-    setSize(r.weightValue ? String(r.weightValue) : "");
-    if (r.weightUnit) setSizeUnit(r.weightUnit);
-    setUseBy(r.useByDate ?? "");
-    setBestBefore(r.bestBeforeDate ?? "");
+    // Only what this kind of place asks for is filled in: a book's photo never sets a best-before date.
+    const unit = fields.units.includes(r.unit) ? r.unit : fields.units[0]!;
+    const on = (k: Parameters<typeof shows>[1]) => shows(fields, k);
+    setDraft((d) => ({
+      ...d,
+      unit,
+      amount: unit === r.unit ? String(r.quantity) : "1",
+      brand: on("brand") ? r.brand : "",
+      size: on("packSize") && r.weightValue ? String(r.weightValue) : "",
+      sizeUnit: on("packSize") && r.weightUnit ? r.weightUnit : d.sizeUnit,
+      useBy: on("useBy") ? (r.useByDate ?? "") : "",
+      bestBefore: on("bestBefore") ? (r.bestBeforeDate ?? "") : "",
+    }));
     if (r.wine && isWine) {
       setWine(toDraft(r.wine));
       setGuessed(r.wine.guessed);
-      setUnit("item");
       if (r.wine.grape || r.wine.region || r.brand) setMore(true);
       return;
     }
-    if (r.brand || r.weightValue || r.useByDate || r.bestBeforeDate || r.check.some((f) => f !== "product_name" && f !== "quantity")) {
-      setMore(true);
-    }
+    const filled = (on("brand") && r.brand) || (on("packSize") && r.weightValue) || (on("useBy") && r.useByDate) || (on("bestBefore") && r.bestBeforeDate);
+    if (filled || r.check.some((f) => f !== "product_name" && f !== "quantity")) setMore(true);
   }
 
   /**
@@ -230,41 +216,47 @@ export function AddItemSheet({
       keptPaths.current = shots.map((s) => s.path);
       fill(result.reading);
       const r = result.reading;
-      setPhoto({ state: "read", shots, check: r.check, hasDate: isWine && r.wine ? !!r.wine.vintage : !!(r.useByDate || r.bestBeforeDate) });
+      setPhoto({ state: "read", shots, check: r.check, hasDate: !fields.datesOnPack || (isWine && r.wine ? !!r.wine.vintage : !!(r.useByDate || r.bestBeforeDate)) });
     } catch (err) {
       if (mine !== attempt.current) return;
       fail(err instanceof Error && err.message === "photo_failed" ? "That photo couldn't be opened. Try another one." : friendlyError(err));
     }
   }
 
+  /** A book found by its barcode or picked from the catalogue: fills in what it knows, keeping what was typed. */
+  function applyBook(b: FoundBook) {
+    if (b.title) setName(b.title);
+    setNameError(undefined);
+    if (b.author) setDraft((d) => ({ ...d, brand: b.author! }));
+    setBook((d) => ({ ...d, isbn: b.isbn ?? d.isbn, coverId: b.coverId ?? undefined }));
+    if (b.title) setPicked({ title: b.title, author: b.author, coverId: b.coverId });
+  }
+
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     const productName = name.trim();
-    if (!productName) return setNameError("Say what it is, for example Chicken curry.");
+    if (!productName) return setNameError(fields.kind === "book" ? "Add the title." : "Say what it is, for example Chicken curry.");
     setNameError(undefined);
-    const qty = roundQty(Number(amount.replace(",", ".")));
-    if (!Number.isFinite(qty) || qty <= 0) return setError("Enter how much there is.");
-    const sizeValue = size.trim() ? roundQty(Number(size.replace(",", "."))) : null;
-    if (sizeValue !== null && (!Number.isFinite(sizeValue) || sizeValue <= 0)) return setError("Enter the pack size as a number, or leave it empty.");
+    const read = readDraft(fields, draft);
+    if (!read.ok) return setError(read.error);
     const details = isWine ? fromDraft(wine) : null;
     if (details && !details.ok) return setError(details.error);
+    const bookDetails = isBook ? isbnForSave(book) : undefined;
+    const problem = bookDetails ? checkDetails(bookDetails) : null;
+    if (problem) return setError(problem);
     setBusy(true);
     try {
       const { item, movementId } = await addItem({
         locationId: place.id,
+        ...read.values,
         productName: productName.slice(0, 120),
-        quantity: qty,
-        unit,
-        brand: brand.trim(),
-        weightValue: sizeValue,
-        weightUnit: sizeValue ? sizeUnit : null,
-        frozenAt: isFreezer ? frozenAt || null : null,
-        useByDate: useBy || null,
-        bestBeforeDate: bestBefore || null,
-        notes: notes.trim(),
+        brand: read.values.brand ?? undefined,
+        category: read.values.category ?? undefined,
+        notes: read.values.notes ?? undefined,
         imagePath: photo.state === "read" ? (photo.shots[0]?.path ?? null) : null,
         wine: details?.ok ? details.wine : undefined,
+        details: bookDetails,
       });
       // The front photo stays with the item; the back and side photos were only for reading.
       if (photo.state === "read") void discardLabelPhoto(...photo.shots.slice(1).map((s) => s.path));
@@ -308,9 +300,14 @@ export function AddItemSheet({
           </fieldset>
         ) : null}
 
-        {photo.state === "none" && onMany && !FOOD_PLACES.includes(place.type) ? <ManyCard onClick={() => { close(); onMany(); }} /> : null}
+        {photo.state === "none" && onMany && !FOOD_PLACES.includes(place.type) && !isBook ? <ManyCard onClick={() => { close(); onMany(); }} /> : null}
 
-        {photo.state === "none" ? (
+        {isBook && photo.state === "none" ? (
+          <>
+            <BookFinder picked={picked} onFound={applyBook} onPhoto={() => takePhoto(false)} />
+            {onMany && !picked ? <ManyCard onClick={() => { close(); onMany(); }} quiet /> : null}
+          </>
+        ) : photo.state === "none" ? (
           <button
             type="button"
             onClick={() => takePhoto(false)}
@@ -320,12 +317,8 @@ export function AddItemSheet({
               <IconCamera className="size-6" />
             </span>
             <span className="min-w-0">
-              <span className="block font-display text-[15px] font-bold">Scan a label</span>
-              <span className="block text-[13px] text-mute">
-                {isWine
-                  ? "Snap the front label. We'll fill in the wine, vintage and when it's best to drink, for you to check."
-                  : "Start with the front. We'll fill in the name, size and dates for you to check."}
-              </span>
+              <span className="block font-display text-[15px] font-bold">{fields.scanTitle}</span>
+              <span className="block text-[13px] text-mute">{fields.scanBlurb}</span>
             </span>
           </button>
         ) : (
@@ -376,8 +369,8 @@ export function AddItemSheet({
         {photo.state === "none" && onMany && FOOD_PLACES.includes(place.type) ? <ManyCard onClick={() => { close(); onMany(); }} quiet /> : null}
 
         <Field
-          label={isWine ? "Which wine?" : "What is it?"}
-          placeholder={isWine ? "e.g. Rioja Reserva" : placeType(place.type).thing}
+          label={fields.nameLabel}
+          placeholder={isWine ? "e.g. Rioja Reserva" : placeType(fieldType ?? place.type).thing}
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={120}
@@ -389,138 +382,35 @@ export function AddItemSheet({
           disabled={reading}
         />
 
-        {isWine ? (
+        {isBook ? (
           <>
-            <fieldset className="flex min-w-0 flex-col gap-2" disabled={reading}>
-              <legend className="mb-1.5 text-sm font-bold">How many bottles?</legend>
-              <Stepper value={Number(amount) || 0} min={1} max={999} onChange={(n) => setAmount(String(n))} label="Bottles" />
-            </fieldset>
-            <WineMain draft={wine} onChange={setWine} check={check} guessed={guessed} disabled={reading} />
+            <BookSuggestions title={name} picked={!!picked} onPick={applyBook} />
+            <DetailFields fields={fields} draft={draft} onChange={setDraft} check={check} skip={["section"]} notes={false} />
+            <ReadingChips details={book} onChange={setBook} />
           </>
-        ) : null}
+        ) : (
+          <AmountFields fields={fields} draft={draft} onChange={setDraft} check={check} disabled={reading} />
+        )}
+        {isWine ? <WineMain draft={wine} onChange={setWine} check={check} guessed={guessed} disabled={reading} /> : null}
 
-        <fieldset className={`flex min-w-0 flex-col gap-2 ${isWine ? "hidden" : ""}`} disabled={reading}>
-          <legend className="mb-1.5 text-sm font-bold">How much?</legend>
-          <div className="flex gap-1.5 overflow-x-auto pb-1" role="radiogroup" aria-label="Unit">
-            {UNITS.map((u) => (
-              <button
-                type="button"
-                key={u.value}
-                role="radio"
-                aria-checked={unit === u.value}
-                onClick={() => pickUnit(u.value)}
-                className={`min-h-10 shrink-0 rounded-full border px-3.5 text-sm font-bold ${
-                  unit === u.value ? "border-fg bg-fg text-bg" : "border-line bg-card text-fg"
-                }`}
-              >
-                {u.label}
-              </button>
-            ))}
-          </div>
-          {isCounted(unit) ? (
-            <Stepper value={Number(amount) || 0} min={1} max={999} onChange={(n) => setAmount(String(n))} label={UNITS.find((u) => u.value === unit)!.label} />
-          ) : (
-            <Field
-              label={`Amount in ${unit === "l" ? "litres" : unit}`}
-              inputMode="decimal"
-              placeholder={unit === "g" || unit === "ml" ? "500" : "1.5"}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              check={check.has("quantity")}
-            />
-          )}
-          {check.has("quantity") ? <p className="text-sm text-mute">{CHECK_HINT}</p> : null}
-        </fieldset>
+        {isFreezer ? <FrozenOnField draft={draft} onChange={setDraft} hint="Leave as today if it's going in now." /> : null}
 
-        {isFreezer ? (
-          <Field label="Frozen on" type="date" value={frozenAt} max={todayIso()} onChange={(e) => setFrozenAt(e.target.value)} hint="Leave as today if it's going in now." />
-        ) : null}
-
-        {more && isWine ? (
+        {more ? (
           <div className="flex flex-col gap-4">
-            <WineExtras draft={wine} onChange={setWine} check={check} />
-            <Field
-              label="Producer"
-              placeholder="Optional, e.g. Bodegas Muga"
-              value={brand}
-              onChange={(e) => setBrand(e.target.value)}
-              maxLength={80}
-              check={check.has("brand")}
-              hint={check.has("brand") ? CHECK_HINT : undefined}
-            />
-            <Field label="Notes" placeholder="Optional, e.g. From Majestic, £14" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
-          </div>
-        ) : isWine ? (
-          <button type="button" onClick={() => setMore(true)} className="self-start text-sm font-bold text-go">
-            + Grape, region, producer, notes
-          </button>
-        ) : more ? (
-          <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-3">
-              <Field
-                label="Use by"
-                type="date"
-                value={useBy}
-                onChange={(e) => setUseBy(e.target.value)}
-                check={check.has("use_by_date")}
-                hint={check.has("use_by_date") ? "Check this date." : undefined}
-              />
-              <Field
-                label="Best before"
-                type="date"
-                value={bestBefore}
-                onChange={(e) => setBestBefore(e.target.value)}
-                check={check.has("best_before_date")}
-                hint={check.has("best_before_date") ? "Check this date." : undefined}
-              />
-            </div>
-            <div className="flex min-w-0 flex-col gap-2">
-              <Field
-                label="Pack size"
-                inputMode="decimal"
-                placeholder="Optional, e.g. 750"
-                value={size}
-                onChange={(e) => setSize(e.target.value)}
-                check={check.has("weight")}
-                hint={check.has("weight") ? CHECK_HINT : undefined}
-              />
-              <div className="flex gap-1.5" role="radiogroup" aria-label="Pack size unit">
-                {SIZE_UNITS.map((u) => (
-                  <button
-                    type="button"
-                    key={u}
-                    role="radio"
-                    aria-checked={sizeUnit === u}
-                    onClick={() => setSizeUnit(u)}
-                    className={`min-h-9 shrink-0 rounded-full border px-3 text-sm font-bold ${
-                      sizeUnit === u ? "border-fg bg-fg text-bg" : "border-line bg-card text-fg"
-                    }`}
-                  >
-                    {u === "l" ? "litres" : u}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <Field
-              label="Brand"
-              placeholder="Optional"
-              value={brand}
-              onChange={(e) => setBrand(e.target.value)}
-              maxLength={80}
-              check={check.has("brand")}
-              hint={check.has("brand") ? CHECK_HINT : undefined}
-            />
-            <Field label="Notes" placeholder="Optional, e.g. for Sunday" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
+            {isWine ? <WineExtras draft={wine} onChange={setWine} check={check} /> : null}
+            {isBook ? <BookExtras details={book} onChange={setBook} /> : null}
+            <DetailFields fields={fields} draft={draft} onChange={setDraft} check={check} skip={isBook ? ["frozenOn", "brand"] : ["frozenOn"]} />
+            {isBook ? <AmountFields fields={fields} draft={draft} onChange={setDraft} /> : null}
           </div>
         ) : (
           <button type="button" onClick={() => setMore(true)} className="self-start text-sm font-bold text-go">
-            + Dates printed on the pack, size, brand, notes
+            {fields.moreLabel}
           </button>
         )}
 
         {error ? <Notice>{error}</Notice> : null}
         <Button type="submit" busy={busy} disabled={reading}>
-          {isWine ? `Add ${bottles(Number(amount) || 1)}` : `Add to ${place.name}`}
+          {isWine ? `Add ${bottles(Number(draft.amount) || 1)}` : `Add to ${place.name}`}
         </Button>
       </form>
     </Sheet>

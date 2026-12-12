@@ -1,5 +1,6 @@
 "use client";
 
+import { READING, type ReadingStatus } from "@/lib/domain/itemDetails";
 import { NotifyBell } from "@/components/notify/NotifyBell";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -75,6 +76,8 @@ function Place({ me }: { me: string }) {
   const [menu, setMenu] = useState(false);
   const [open, setOpen] = useState<StockItem | null>(null);
   const [category, setCategory] = useState<string | null>(null);
+  /** On a bookshelf: show only books being read, finished or not read yet. */
+  const [reading, setReading] = useState<ReadingStatus | null>(null);
   /** In a wine rack: show one colour only. "none" is bottles with no colour set. */
   const [colour, setColour] = useState<WineColour | "none" | null>(null);
   const [last, setLast] = useState<{ actor: string | null; at: string } | null>(null);
@@ -194,18 +197,19 @@ function Place({ me }: { me: string }) {
       (i) =>
         (!category || i.category?.trim() === category) &&
         (!colour || (i.wineColour ?? "none") === colour) &&
+        (!reading || i.details?.reading === reading) &&
         (!q || [i.productName, i.brand, i.category, i.notes, i.grape, i.region, i.vintage ? String(i.vintage) : null].some((v) => v?.toLowerCase().includes(q))),
     );
-  }, [items, filter, category, colour, place?.type]);
+  }, [items, filter, category, colour, reading, place?.type]);
 
   // Shelves, rails and boxes read best in sections (Fiction, Coats…) in A to Z order; food stays
   // in use-first order. Sections show only when nothing is being searched or filtered.
   const sections = useMemo(() => {
-    if (!place || !items || isUseUpPlace(place.type) || filter.trim() || category) return null;
+    if (!place || !items || isUseUpPlace(place.type) || filter.trim() || category || reading) return null;
     const cats = items.map((i) => i.category?.trim() ?? "").filter(Boolean);
     if (new Set(cats).size < 2) return null;
     return groupByCategory(items, (i) => ({ name: i.productName, detail: i.brand ?? "", category: i.category?.trim() || "Other" }), looksLikeBooks(cats));
-  }, [place, items, filter, category]);
+  }, [place, items, filter, category, reading]);
 
   // Covers for the boxes inside this place: one query for a few things from each. Reloaded when a
   // box is added, renamed or gets more things (its count changes).
@@ -291,8 +295,11 @@ function Place({ me }: { me: string }) {
   const grid = keep && view === "grid";
   const lentHere = (items ?? []).filter((i) => i.lentTo).length;
   const count = items?.length ?? 0;
-  const filtering = filter.trim() !== "" || category !== null || colour !== null;
+  const filtering = filter.trim() !== "" || category !== null || colour !== null || reading !== null;
+  const readingCounts = READING.map((r) => ({ ...r, n: (items ?? []).filter((i) => i.details?.reading === r.value).length })).filter((r) => r.n > 0);
   const isWineRack = place.type === "wine";
+  // A plain box or shelf takes its details from the place it's in: a shelf in the bookshelf holds books.
+  const fieldType = parent && (place.type === "box" || place.type === "other") ? parent.type : place.type;
   const year = new Date().getFullYear();
   const bottleCount = (items ?? []).reduce((n, i) => n + i.quantity, 0);
   const toDrink = isWineRack ? (items ?? []).filter((i) => drinkSoon(i, year)).length : 0;
@@ -455,6 +462,25 @@ function Place({ me }: { me: string }) {
             </Button>
           </div>
           {isWineRack ? <WineSummary items={items} colour={colour} onColour={setColour} /> : null}
+          {readingCounts.length > 0 ? (
+            <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filter by reading">
+              {readingCounts.map((r) => {
+                const on = reading === r.value;
+                return (
+                  <button
+                    key={r.value}
+                    onClick={() => setReading(on ? null : r.value)}
+                    aria-pressed={on}
+                    className={`min-h-9 shrink-0 rounded-full border px-3.5 text-[13px] font-semibold transition ${
+                      on ? "border-go bg-go text-on-go" : "border-line bg-card text-fg/80 hover:text-fg"
+                    }`}
+                  >
+                    {r.label} <span className={on ? "opacity-80" : "text-mute"}>{r.n}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
           {categories.length > 1 && !isWineRack ? (
             <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filter by category">
               {[null, ...categories].map((c) => {
@@ -528,6 +554,7 @@ function Place({ me }: { me: string }) {
         <p className="text-mute">
           Nothing matches{filter.trim() ? <> &ldquo;{filter.trim()}&rdquo;</> : null}
           {category ? ` in ${category}` : ""}
+          {reading ? ` marked ${READING.find((r) => r.value === reading)!.label.toLowerCase()}` : ""}
           {colour ? ` in ${colour === "none" ? "bottles with no colour" : colour === "rose" ? "rosé" : colour}` : ""}.
         </p>
       ) : sections ? (
@@ -632,6 +659,7 @@ function Place({ me }: { me: string }) {
           announce(isWineRack ? `Added ${item.quantity === 1 ? "a bottle" : `${item.quantity} bottles`} of ${item.productName}` : `Added ${item.productName}`, movementId);
         }}
         onMany={() => setMany(true)}
+        fieldType={fieldType}
       />
       {many ? (
         <AddManySheet
@@ -665,8 +693,10 @@ function Place({ me }: { me: string }) {
         item={open}
         keep={keep}
         wine={isWineRack}
+        placeType={fieldType}
         householdId={guest ? undefined : place.householdId}
         names={names}
+        onUpdated={() => refresh(place.id)}
         onClose={() => setOpen(null)}
         onTaken={(before, after, amount, movementId) => {
           refresh(place.id);

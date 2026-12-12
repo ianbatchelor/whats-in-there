@@ -1,5 +1,6 @@
 import type { StockUnit } from "./quantity";
 import { wineKey, type WineDetails } from "./wine";
+import type { ItemDetails } from "./itemDetails";
 
 export type StockItem = {
   id: string;
@@ -23,6 +24,8 @@ export type StockItem = {
   lentTo?: string | null;
   lentOn?: string | null;
   version: number;
+  /** Extra details some kinds of thing have, such as a book's reading status. */
+  details?: ItemDetails;
 } & Partial<WineDetails>;
 
 type Dated = Pick<StockItem, "useByDate" | "bestBeforeDate" | "frozenAt" | "addedAt" | "drinkFrom" | "drinkUntil" | "savedFor">;
