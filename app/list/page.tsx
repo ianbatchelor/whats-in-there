@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { AuthGate } from "@/components/AuthGate";
 import { AppShell, SectionLabel } from "@/components/AppShell";
+import { ShopOnlineLink } from "@/components/lists/ShopOnlineLink";
 import { HouseholdLoading, PageHeader } from "@/components/common/PageHeader";
 import { useHousehold } from "@/lib/hooks/useHousehold";
 import { supabase } from "@/lib/supabase/client";
@@ -183,6 +184,8 @@ function ShoppingList({ session }: { session: Session }) {
       </form>
 
       {error ? <Notice>{error}</Notice> : null}
+
+      {toBuy.length > 0 ? <ShopOnlineLink href="/shop-online/?id=shopping" /> : null}
 
       {items === null ? (
         <HouseholdLoading />
