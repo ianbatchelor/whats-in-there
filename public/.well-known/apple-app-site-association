@@ -7,7 +7,8 @@
           { "/": "/l/*", "comment": "Sticker and QR label links open the place in the app" },
           { "/": "/invite/*", "comment": "Household invitations open in the app" },
           { "/": "/join/*", "comment": "Group list invitations open in the app" },
-          { "/": "/join-place/*", "comment": "Invitations to a single place open in the app" }
+          { "/": "/join-place/*", "comment": "Invitations to a single place open in the app" },
+          { "/": "/join-club/*", "comment": "Book Club invitations open in the app" }
         ]
       }
     ]
