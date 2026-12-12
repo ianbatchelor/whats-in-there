@@ -32,8 +32,10 @@ function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
+/** First word of a name, with control characters dropped so it can't break the email's headers. */
 function firstName(s: string): string {
-  return s.trim().split(/\s+/)[0] || s;
+  const clean = s.replace(/[\u0000-\u001f\u007f]/g, " ").trim();
+  return (clean.split(/\s+/)[0] || "Someone").slice(0, 40);
 }
 
 Deno.serve(async (req) => {
