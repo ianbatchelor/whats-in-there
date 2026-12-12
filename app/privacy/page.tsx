@@ -72,6 +72,16 @@ export default function PrivacyPage() {
         links last 7 days; you can stop one or remove someone at any time, and anyone can leave.
       </p>
 
+      <h2>Book Clubs</h2>
+      <p>
+        If you start or join a <b>Book Club</b>, the other members see your name, never your email address. Joining shares none of your
+        books. For each book you choose to share, members see its title, author, genre and cover, your first name and whether it&apos;s
+        in or lent out. They never see which shelf or room it&apos;s on, your notes, or anything else in your home. Your star rating and
+        review are shown only if you tick &ldquo;Show my star ratings and reviews&rdquo;. Anyone with a club&apos;s invitation link can see
+        its name, the organiser&apos;s name and how many books and people it has. Links last 7 days. A Book Club holds up to 50 people.
+        When you leave, or the organiser removes you, the books you shared come off its shelf straight away; they stay on your own shelves.
+      </p>
+
       <h2>Present and book lists you share</h2>
       <p>
         If you share a present list or a book wish list, anyone with its link can see who the list is for and what&apos;s on it (titles, authors, notes,

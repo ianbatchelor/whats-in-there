@@ -466,6 +466,11 @@ function Place({ me }: { me: string }) {
             </Button>
           </div>
           {isWineRack ? <WineSummary items={items} colour={colour} onColour={setColour} /> : null}
+          {fieldType === "bookshelf" && (items?.length ?? 0) > 0 && !guest ? (
+            <Link href="/book-clubs/" className="flex min-h-11 w-fit items-center gap-1.5 text-[14px] font-semibold text-leaf">
+              <IconPeople className="size-[18px]" /> Share these books with a Book Club <IconChevronRight className="size-4" />
+            </Link>
+          ) : null}
           {readingCounts.length > 0 ? (
             <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filter by reading">
               {readingCounts.map((r) => {

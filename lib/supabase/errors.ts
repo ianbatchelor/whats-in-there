@@ -21,6 +21,8 @@ const messages: Record<string, string> = {
   too_many_books: "That list is full for now. Take a few books off, or try again later.",
   too_many_lists: "This household already has lots of friends' lists. Ask them to make room first.",
   list_not_empty: "You already have ideas on a list of your own here. Move them across or take them off first.",
+  account_needed: "Add your email first, so the people you share with know who you are.",
+  club_full: "This Book Club is full: it has 50 people already. Ask the organiser to make room.",
   last_owner: "You're the only owner. Make someone else an owner before you leave.",
 };
 

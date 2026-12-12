@@ -8,6 +8,8 @@ import { AuthGate } from "@/components/AuthGate";
 import { AppShell } from "@/components/AppShell";
 import { HouseholdLoading } from "@/components/common/PageHeader";
 import { useSeasonal } from "@/components/home/SeasonalReminders";
+import { loadClubs } from "@/lib/bookClubs";
+import type { BookClub } from "@/lib/domain/bookClubs";
 import { useHousehold } from "@/lib/hooks/useHousehold";
 import { useQueryParam } from "@/lib/hooks/useQueryParam";
 import { friendlyError } from "@/lib/supabase/errors";
@@ -67,18 +69,22 @@ function Lists({ session }: { session: Session }) {
   const [toBuy, setToBuy] = useState<string[] | null>(null);
   const [ideas, setIdeas] = useState<number | null>(null);
   const [books, setBooks] = useState<number | null>(null);
+  const [clubs, setClubs] = useState<BookClub[] | null>(null);
   const [lent, setLent] = useState<StockItem[] | null>(null);
   const seasonal = useSeasonal(current?.householdId, places);
 
   const load = useCallback(async () => {
     if (!current) return;
     try {
-      const [list, wishes, wanted, out] = await Promise.all([
+      const [list, wishes, wanted, out, inClubs] = await Promise.all([
         loadToBuy(current.householdId).catch(() => null),
         countIdeas(current.householdId).catch(() => null),
         countIdeas(current.householdId, "books").catch(() => null),
         loadLent(current.householdId),
+        // Until Book Clubs are in the database, the card just invites you to start one.
+        loadClubs().catch(() => [] as BookClub[]),
       ]);
+      setClubs(inClubs);
       setToBuy(list);
       setIdeas(wishes);
       setBooks(wanted);
@@ -145,6 +151,19 @@ function Lists({ session }: { session: Session }) {
       tint: "bg-honey",
       n: books,
       caption: books === null ? null : books === 0 ? "Start a reading list" : "What everyone wants to read next",
+    },
+    {
+      href: "/book-clubs/",
+      title: "Book Clubs",
+      art: "/lists/book-wish-lists.webp",
+      tint: "bg-sage",
+      n: clubs?.length ?? null,
+      caption:
+        clubs === null
+          ? null
+          : clubs.length === 0
+            ? "Share books with friends"
+            : clubs.map((c) => c.name).join(", "),
     },
     {
       href: "/lent/",
