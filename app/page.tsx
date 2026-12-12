@@ -1,5 +1,8 @@
 "use client";
 
+import { useHomeLayout } from "@/lib/homeLayout";
+import { arrange } from "@/lib/domain/homeLayout";
+import { CustomiseHomeSheet } from "@/components/home/CustomiseHomeSheet";
 import { fieldPlaceType } from "@/lib/domain/itemFields";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -37,7 +40,8 @@ import { Notice } from "@/components/ui/Notice";
 import { Tip } from "@/components/ui/Tip";
 import { Button } from "@/components/ui/Button";
 import { Toast } from "@/components/ui/Toast";
-import { IconCheck, IconChevronRight, IconHandOver, IconLeaf, IconScan, IconSearch, IconStar } from "@/components/ui/icons";
+import { IconCheck, IconChevronRight, IconHandOver, IconLeaf, IconScan, IconSearch, IconSliders, IconStar } from "@/components/ui/icons";
+import { placeType } from "@/components/home/placeTypes";
 import { countdown, daysToChristmas, isChristmasRun, isChristmasTime } from "@/lib/domain/christmas";
 import { AddPlaceSheet } from "@/components/home/AddPlaceSheet";
 import { AddPlaceTile, GroupCard } from "@/components/home/PlaceCard";
@@ -77,6 +81,8 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
   const [showAll, setShowAll] = useState(false);
   const [section, setSection] = useState<PlaceSection | "all">("all");
   const [open, setOpen] = useState<StockItem | null>(null);
+  const [customising, setCustomising] = useState(false);
+  const { layout, save: saveLayout } = useHomeLayout(session.user.id);
   const seasonal = useSeasonal(current?.householdId, places);
   const shared = useSharedWithMe(version);
   const guests = usePlaceGuests(session.user.id, current, members, places);
@@ -124,9 +130,18 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
   // Filters only help once there are enough places to look through.
   const sections = topPlaces && topPlaces.length >= 6 ? usedSections(topPlaces) : [];
   const shownPlaces = topPlaces && section !== "all" && sections.length > 1 ? topPlaces.filter((p) => sectionOf(p.type) === section) : topPlaces;
-  const groups = shownPlaces ? groupPlaces(shownPlaces) : null;
+  // In the person's own order, without the kinds they've hidden from Home (Customise Home).
+  const arranged = shownPlaces ? arrange(groupPlaces(shownPlaces), (g) => g.type, layout) : null;
+  const groups = arranged?.shown ?? null;
   // Places other people let you into sit with your own, each saying whose it is.
-  const sharedShown = (shared ?? []).filter((p) => section === "all" || sectionOf(p.type) === section);
+  const sharedShown = arrange(
+    (shared ?? []).filter((p) => section === "all" || sectionOf(p.type) === section),
+    (p) => p.type,
+    layout,
+  ).shown;
+  const hiddenKinds = arranged?.hidden ?? [];
+  // Every kind this person has, for Customise Home: their own places and ones shared with them.
+  const myKinds = [...new Set([...(topPlaces ? groupPlaces(topPlaces).map((g) => g.type) : []), ...(shared ?? []).map((p) => p.type)])];
   const total = places?.reduce((n, p) => n + p.itemCount, 0) ?? 0;
   const who = (id: string | null) => (id === session.user.id ? "You" : (id && names.get(id)) || "Someone");
   // Per place: how many are past a printed date, and how many are only close to one.
@@ -254,7 +269,17 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
           Places
         </h2>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <SectionLabel>Places</SectionLabel>
+          <div className="flex items-center gap-3">
+            <SectionLabel>Places</SectionLabel>
+            {myKinds.length > 1 ? (
+              <button
+                onClick={() => setCustomising(true)}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-2 text-[13.5px] font-semibold text-leaf transition hover:bg-sunk"
+              >
+                <IconSliders className="size-[18px]" /> Customise
+              </button>
+            ) : null}
+          </div>
           {sections.length > 1 ? (
             <div className="flex gap-1.5" role="group" aria-label="Show places">
               {(["all", ...sections] as const).map((s) => (
@@ -279,7 +304,13 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
             ))}
           </ul>
         ) : places!.length === 0 ? (
-          <StarterPlaces householdId={current.householdId} onAdded={refresh} onOwn={() => setAdding(true)} />
+          <StarterPlaces
+            householdId={current.householdId}
+            onAdded={refresh}
+            onOwn={() => setAdding(true)}
+            interests={layout.interests}
+            onInterests={(interests) => saveLayout({ ...layout, interests })}
+          />
         ) : (
           <ul
             className={
@@ -296,8 +327,15 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
             <AddPlaceTile onClick={() => setAdding(true)} big />
           </ul>
         )}
+        {hiddenKinds.length > 0 ? (
+          <p className="text-[13.5px] text-mute">
+            Hidden from Home: {hiddenKinds.map((g) => placeType(g.type).plural).join(", ")}.{" "}
+            <button onClick={() => setCustomising(true)} className="font-semibold text-leaf">
+              Show or change
+            </button>
+          </p>
+        ) : null}
       </section>
-
 
       {places && places.length > 0 ? (
         <BasketCard
@@ -350,6 +388,7 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
 
       {places && places.length > 0 && isChristmasRun() ? <ChristmasCard householdId={current.householdId} members={members} me={session.user.id} version={version} /> : null}
 
+      <CustomiseHomeSheet open={customising} onClose={() => setCustomising(false)} types={myKinds} layout={layout} onChange={saveLayout} />
       <AddPlaceSheet open={adding} onClose={() => setAdding(false)} householdId={current.householdId} onAdded={refresh} />
       <TakeOutSheet
         item={open}
