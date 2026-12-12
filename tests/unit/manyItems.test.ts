@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupByCategory, listError, looksLikeBooks, markAlreadyHere, mergeLists, readList, surname, titleKey } from "@/lib/domain/manyItems";
+import { categoryLabel, groupByCategory, listError, looksLikeBooks, markAlreadyHere, mergeLists, readList, surname, titleKey } from "@/lib/domain/manyItems";
 import { itemKind } from "@/lib/domain/itemKind";
 
 const shelf = {
@@ -103,4 +103,13 @@ describe("item icons for shelves and rails", () => {
 it("explains reader errors for whole shelves", () => {
   expect(listError("needs_update")).toMatch(/latest update/);
   expect(listError("whatever")).toMatch(/try again/i);
+});
+
+describe("categoryLabel", () => {
+  it("starts categories with a capital so typed and scanned ones match", () => {
+    expect(categoryLabel(" dairy ")).toBe("Dairy");
+    expect(categoryLabel("Crime & thrillers")).toBe("Crime & thrillers");
+    expect(categoryLabel("")).toBeNull();
+    expect(categoryLabel(null)).toBeNull();
+  });
 });

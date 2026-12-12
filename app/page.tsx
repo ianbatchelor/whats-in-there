@@ -232,13 +232,23 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
               {firstName ? `, ${firstName}` : ""}
             </h1>
           </div>
-          <Link href="/household/" className="mt-1 flex items-center sm:hidden" aria-label="Household and members">
-            {members.slice(0, 3).map((m, i) => (
-              <span key={m.userId} className="-ml-2 rounded-full ring-2 ring-bg first:ml-0">
-                <Avatar name={m.displayName} index={i} size={34} />
-              </span>
-            ))}
-          </Link>
+          <div className="mt-1 flex shrink-0 items-center gap-2.5">
+            <Link
+              href="/help/"
+              aria-label="Help"
+              title="Help"
+              className="grid size-[34px] place-items-center rounded-full border border-line bg-card font-display text-[15px] font-bold text-leaf transition hover:bg-sunk"
+            >
+              ?
+            </Link>
+            <Link href="/household/" className="flex items-center sm:hidden" aria-label="Household and members">
+              {members.slice(0, 3).map((m, i) => (
+                <span key={m.userId} className="-ml-2 rounded-full ring-2 ring-bg first:ml-0">
+                  <Avatar name={m.displayName} index={i} size={34} />
+                </span>
+              ))}
+            </Link>
+          </div>
         </div>
         <div className="flex min-h-12 items-center rounded-xl border border-line bg-card text-[15px] text-mute sm:w-80">
           <Link href="/search/" className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-l-xl pl-4 transition hover:text-fg">
@@ -359,7 +369,7 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
             </h2>
             {attention.length > 0 ? (
               <span className="truncate text-[13px] text-mute">
-                {late > 0 ? <span className="font-semibold text-late">{late} past a date</span> : null}
+                {late > 0 ? <span className="font-semibold text-late">{late} past {late === 1 ? "its" : "their"} date</span> : null}
                 {late > 0 && attention.length > late ? " · " : null}
                 {attention.length > late ? `${attention.length - late} to use soon` : null}
               </span>

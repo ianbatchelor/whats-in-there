@@ -18,7 +18,7 @@ import { IconBasket, IconBook, IconChevronRight, IconGift, IconList, IconScan, I
 import { matches, searchLists, type ListHit, type ListHitKind, type ListSources } from "@/lib/domain/search";
 import { loadListSources } from "@/lib/search";
 import { KEYS, readLocal, writeLocal } from "@/lib/storage";
-import { tookOutMessage, useQuickTake } from "@/components/stock/useQuickTake";
+import { tookOutMessage } from "@/components/stock/useQuickTake";
 import { placeType } from "@/components/home/placeTypes";
 import { PlacePhoto } from "@/components/art/PlacePhoto";
 import { Highlight, ItemList, ItemListSkeleton, ItemRow } from "@/components/stock/ItemRow";
@@ -92,7 +92,6 @@ function Search({ session }: { session: Session }) {
   });
 
   const shown = q.length >= 2 ? results : null;
-  const { taking, takeOne } = useQuickTake(announce, refresh);
   const keptIn = (i: StockItem) => {
     const type = placeById.get(i.locationId)?.type;
     return !!type && isKeepPlace(type);
@@ -244,8 +243,6 @@ function Search({ session }: { session: Session }) {
                         remember();
                         setOpen(it);
                       }}
-                      onTakeOne={takeOne}
-                      taking={taking === item.id}
                     />
                   ))}
                 </ItemList>

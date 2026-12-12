@@ -42,7 +42,7 @@ import { StarterThings } from "@/components/place/StarterThings";
 import { QuickSheet } from "@/components/place/QuickSheet";
 import { KindHint } from "@/components/place/KindHint";
 import { AddManySheet } from "@/components/stock/AddManySheet";
-import { groupByCategory, looksLikeBooks } from "@/lib/domain/manyItems";
+import { categoryLabel, groupByCategory, looksLikeBooks } from "@/lib/domain/manyItems";
 import { TakeOutSheet } from "@/components/stock/TakeOutSheet";
 import { EditPlaceSheet } from "@/components/stock/EditPlaceSheet";
 import { StickerSheet } from "@/components/stickers/StickerSheet";
@@ -185,7 +185,7 @@ function Place({ me }: { me: string }) {
   }, [place?.id, refresh]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const categories = useMemo(() => {
-    const set = new Set((items ?? []).map((i) => i.category?.trim()).filter((c): c is string => !!c));
+    const set = new Set((items ?? []).map((i) => categoryLabel(i.category)).filter((c): c is string => !!c));
     return [...set].sort((a, b) => a.localeCompare(b));
   }, [items]);
 
@@ -195,7 +195,7 @@ function Place({ me }: { me: string }) {
     const list = place?.type === "wine" ? sortRack(items, new Date().getFullYear()) : items;
     return list.filter(
       (i) =>
-        (!category || i.category?.trim() === category) &&
+        (!category || categoryLabel(i.category) === category) &&
         (!colour || (i.wineColour ?? "none") === colour) &&
         (!reading || i.details?.reading === reading) &&
         (!q || [i.productName, i.brand, i.category, i.notes, i.grape, i.region, i.vintage ? String(i.vintage) : null].some((v) => v?.toLowerCase().includes(q))),
@@ -206,9 +206,9 @@ function Place({ me }: { me: string }) {
   // in use-first order. Sections show only when nothing is being searched or filtered.
   const sections = useMemo(() => {
     if (!place || !items || isUseUpPlace(place.type) || filter.trim() || category || reading) return null;
-    const cats = items.map((i) => i.category?.trim() ?? "").filter(Boolean);
+    const cats = items.map((i) => categoryLabel(i.category) ?? "").filter(Boolean);
     if (new Set(cats).size < 2) return null;
-    return groupByCategory(items, (i) => ({ name: i.productName, detail: i.brand ?? "", category: i.category?.trim() || "Other" }), looksLikeBooks(cats));
+    return groupByCategory(items, (i) => ({ name: i.productName, detail: i.brand ?? "", category: categoryLabel(i.category) ?? "Other" }), looksLikeBooks(cats));
   }, [place, items, filter, category, reading]);
 
   // Covers for the boxes inside this place: one query for a few things from each. Reloaded when a
@@ -339,7 +339,7 @@ function Place({ me }: { me: string }) {
       onError={setError}
     />
   );
-  const catCount = (c: string) => (items ?? []).filter((i) => i.category?.trim() === c).length;
+  const catCount = (c: string) => (items ?? []).filter((i) => categoryLabel(i.category) === c).length;
 
   return (
     <AppShell wide>

@@ -18,11 +18,11 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
             <Wordmark serif className="text-[1.15rem]" />
           </Link>
           <p className="font-serif text-[2.4rem] leading-[1] font-medium tracking-[-0.02em] lg:hidden">
-            See what&apos;s <em className="font-normal">in here.</em>
+            See What&apos;s <em className="font-normal">in Here</em>
           </p>
           <div className="hidden lg:block">
             <p className="max-w-[14ch] font-serif text-6xl leading-[1] font-medium tracking-[-0.02em]">
-              See what&apos;s <em className="font-normal">in here.</em>
+              See What&apos;s <em className="font-normal">in Here</em>
             </p>
             <p className="mt-4 max-w-sm text-lg text-[#fffdf8]/80">Keep track of everything you have, wherever you store it.</p>
           </div>

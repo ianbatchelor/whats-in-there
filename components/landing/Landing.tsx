@@ -43,7 +43,7 @@ export function Landing() {
             <h1 className="rise mt-3 font-serif text-[clamp(3rem,12vw,5.6rem)] leading-[0.95] font-medium tracking-[-0.02em]" style={{ animationDelay: "60ms" }}>
               See What&apos;s
               <br />
-              <em className="font-normal">In Here</em>
+              <em className="font-normal">in Here</em>
             </h1>
             <p className="rise mt-5 max-w-[34ch] text-lg leading-relaxed text-[#fffdf8]/82 sm:text-xl" style={{ animationDelay: "120ms" }}>
               Keep track of everything you have, wherever you store it.
