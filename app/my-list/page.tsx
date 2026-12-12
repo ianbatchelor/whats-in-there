@@ -24,6 +24,7 @@ import { Toast, type ToastData } from "@/components/ui/Toast";
 import { IconBasket, IconCheck, IconGift, IconHouse, IconLink, IconLock, IconPeople, IconPlus, IconX } from "@/components/ui/icons";
 import { loadMembers } from "@/lib/household";
 import { addToList } from "@/lib/shopping";
+import { ShopOnlineLink } from "@/components/lists/ShopOnlineLink";
 
 export default function MyListPage() {
   return <AuthGate>{(session) => <MyList session={session} />}</AuthGate>;
@@ -269,6 +270,8 @@ function MyList({ session }: { session: Session }) {
 
       {error ? <Notice>{error}</Notice> : null}
 
+      {list?.kind === "buy" && open.length > 0 ? <ShopOnlineLink href={`/shop-online/?id=${list.id}`} /> : null}
+
       {list === undefined ? (
         <HouseholdLoading />
       ) : (
@@ -292,6 +295,7 @@ function MyList({ session }: { session: Session }) {
               <IconBasket className="size-[18px]" /> Add these to the shopping list
             </button>
           ) : null}
+
 
           {done.length > 0 ? (
             <section aria-labelledby="done-h" className="flex flex-col gap-2.5">

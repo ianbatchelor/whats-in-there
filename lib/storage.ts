@@ -33,4 +33,5 @@ export const KEYS = {
   tips: "wit.tips",
   pushToken: "wit.pushToken",
   homeLayout: "wit.homeLayout",
+  shopStore: "wit.shopStore",
 } as const;
