@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NO_FILTER, clubJoinUrl, clubLine, filterShelf, loanSince, shelfGenres, sortLoans, type ClubBook, type Loan } from "@/lib/domain/bookClubs";
+import { NO_FILTER, clubHasLine, clubJoinUrl, clubLine, filterShelf, loanSince, ordinal, shelfGenres, sortLoans, type CatalogueBook, type ClubBook, type Loan } from "@/lib/domain/bookClubs";
 
 const book = (over: Partial<ClubBook>): ClubBook => ({
   itemId: over.title ?? "x",
@@ -17,6 +17,8 @@ const book = (over: Partial<ClubBook>): ClubBook => ({
   myRequest: null,
   myStatus: null,
   withMe: false,
+  myPlace: null,
+  waiting: 0,
   ...over,
 });
 
@@ -57,7 +59,7 @@ describe("borrowing", () => {
   const loan = (over: Partial<Loan>): Loan => ({
     id: "r", clubId: "c", clubName: "Club", itemId: "i", title: "Dune", author: null, coverId: null,
     side: "owner", otherName: "Gus", message: null, status: "asked",
-    createdAt: "2026-12-01T10:00:00Z", answeredAt: null, returnedAt: null, lentOn: null, givenBackAt: null, ...over,
+    createdAt: "2026-12-01T10:00:00Z", answeredAt: null, returnedAt: null, lentOn: null, givenBackAt: null, placeInLine: null, bookOut: false, ...over,
   });
 
   it("sorts requests to answer, books borrowed, books out, asks and history", () => {
@@ -77,5 +79,19 @@ describe("borrowing", () => {
     expect(loanSince("2026-12-12", today)).toBe("since today");
     expect(loanSince("2026-12-03", today)).toBe("since 3 Dec");
     expect(loanSince("2026-11-01", today)).toBe("for over a month");
+  });
+});
+
+describe("waiting lists and wish lists", () => {
+  it("says places in line", () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd"]);
+  });
+
+  it("says who in your clubs has a wished-for book", () => {
+    const c = (ownerName: string, clubName = "Thursday readers"): CatalogueBook => ({ clubId: clubName, clubName, itemId: ownerName, title: "Dune", author: null, isbn: null, ownerName, available: true });
+    expect(clubHasLine([])).toBeNull();
+    expect(clubHasLine([c("Priya Shah")])).toBe("Priya has it in Thursday readers");
+    expect(clubHasLine([c("Priya"), c("Tom")])).toBe("Priya and Tom have it in Thursday readers");
+    expect(clubHasLine([c("Priya"), c("Tom", "Our street"), c("Nell")])).toBe("Priya and 2 others have it in your Book Clubs");
   });
 });

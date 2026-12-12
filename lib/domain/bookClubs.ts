@@ -34,6 +34,10 @@ export type ClubBook = {
   myStatus: "asked" | "yes" | null;
   /** It's lent to you right now. */
   withMe: boolean;
+  /** Your place in the queue (1 = next), while you've asked. */
+  myPlace: number | null;
+  /** How many people are waiting for it. */
+  waiting: number;
 };
 
 export type LoanStatus = "asked" | "yes" | "no" | "cancelled" | "returned";
@@ -58,7 +62,31 @@ export type Loan = {
   lentOn: string | null;
   /** The borrower has said it's back; the owner's side still has to confirm. */
   givenBackAt: string | null;
+  /** For a request: its place in the queue for the book (1 = next). */
+  placeInLine: number | null;
+  /** The book is lent out right now. */
+  bookOut: boolean;
 };
+
+/** "1st", "2nd", "3rd", "11th". */
+export function ordinal(n: number): string {
+  const s = n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
+  return `${n}${s}`;
+}
+
+/** A book in one of your clubs, for Book Wish Lists. */
+export type CatalogueBook = { clubId: string; clubName: string; itemId: string; title: string; author: string | null; isbn: string | null; ownerName: string; available: boolean };
+
+const firstName = (n: string) => n.trim().split(/\s+/)[0] || n;
+
+/** "Priya has it in Thursday readers", or "Priya and Tom have it", from the club books that match. */
+export function clubHasLine(found: CatalogueBook[]): string | null {
+  if (found.length === 0) return null;
+  const names = [...new Set(found.map((f) => firstName(f.ownerName)))];
+  const clubs = [...new Set(found.map((f) => f.clubName))];
+  const who = names.length === 1 ? `${names[0]} has` : names.length === 2 ? `${names[0]} and ${names[1]} have` : `${names[0]} and ${names.length - 1} others have`;
+  return clubs.length === 1 ? `${who} it in ${clubs[0]}` : `${who} it in your Book Clubs`;
+}
 
 /** The loans worth showing, in the order they matter: requests to answer, books you have, books out, your asks, then recent history. */
 export function sortLoans(loans: Loan[]): { toAnswer: Loan[]; borrowed: Loan[]; lentOut: Loan[]; asked: Loan[]; done: Loan[] } {

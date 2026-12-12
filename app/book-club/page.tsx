@@ -12,6 +12,7 @@ import { ClubBookRow } from "@/components/bookClubs/ClubBookRow";
 import { AskSheet } from "@/components/bookClubs/AskSheet";
 import { LoansPanel } from "@/components/bookClubs/LoansPanel";
 import { useHousehold } from "@/lib/hooks/useHousehold";
+import { matchKey } from "@/lib/domain/books";
 import { useQueryParam } from "@/lib/hooks/useQueryParam";
 import { friendlyError } from "@/lib/supabase/errors";
 import { NO_FILTER, clubLine, filterShelf, shelfGenres, type BookClub, type ClubBook, type ClubPerson, type ShelfFilter, type Loan } from "@/lib/domain/bookClubs";
@@ -87,6 +88,17 @@ function Club({ session }: { session: Session }) {
   }, [isNew, club]);
 
   const shown = useMemo(() => filterShelf(shelf, filter), [shelf, filter]);
+  // The same book on more than one member's shelf.
+  const copies = useMemo(() => {
+    const m = new Map<string, ClubBook[]>();
+    for (const b of shelf) {
+      const k = matchKey(b.title);
+      if (k.length >= 2) m.set(k, [...(m.get(k) ?? []), b]);
+    }
+    return m;
+  }, [shelf]);
+  const alsoWith = (b: ClubBook) =>
+    (copies.get(matchKey(b.title)) ?? []).filter((o) => o.itemId !== b.itemId).map((o) => (o.sharedBy === me ? "You" : o.ownerName.split(" ")[0]!));
   const genres = useMemo(() => shelfGenres(shelf), [shelf]);
   const owners = useMemo(() => people.filter((p) => p.books > 0), [people]);
   const available = shelf.filter((b) => b.available).length;
@@ -206,6 +218,7 @@ function Club({ session }: { session: Session }) {
                   key={b.itemId}
                   book={b}
                   mine={b.sharedBy === me}
+                  alsoWith={alsoWith(b)}
                   busy={rowBusy === b.itemId}
                   onAsk={() => setAsking(b)}
                   onWithdraw={b.myRequest ? () => rowAct(b, () => cancelBorrow(b.myRequest!), "Request withdrawn.") : undefined}
