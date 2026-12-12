@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldPlaceType } from "@/lib/domain/itemFields";
 import type { Place } from "@/lib/household";
 import { useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
@@ -199,6 +200,7 @@ function Add({ session }: { session: Session }) {
           places={places ?? undefined}
           onPickPlace={(p) => setPicked(p.id)}
           onMany={many}
+          fieldType={fieldPlaceType(target.id, placeById)}
           onAdded={(item, movementId) => {
             writeLocal(KEYS.lastPlace, target.id);
             refresh();
