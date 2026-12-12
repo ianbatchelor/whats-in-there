@@ -120,6 +120,7 @@ export function GroupCard({
   feature = false,
   shared,
   big = false,
+  whose,
 }: {
   group: PlaceGroup;
   late?: number;
@@ -129,6 +130,8 @@ export function GroupCard({
   /** Who else uses each place, by place id. */
   shared?: Map<string, string[]>;
   big?: boolean;
+  /** "Yours" or "Ian's" for a place that belongs to one person. */
+  whose?: (ownerId: string | null | undefined) => string | null;
 }) {
   const sharedWith = [...new Set(group.places.flatMap((p) => shared?.get(p.id) ?? []))];
   const info = placeType(group.type);
@@ -141,7 +144,7 @@ export function GroupCard({
       title={single ? single.name : info.plural}
       sub={
         single
-          ? [countThings(single.itemCount), single.boxCount ? `${single.boxCount} ${single.boxCount === 1 ? "box" : "boxes"}` : null]
+          ? [whose?.(single.ownerId) ?? null, countThings(single.itemCount), single.boxCount ? `${single.boxCount} ${single.boxCount === 1 ? "box" : "boxes"}` : null]
               .filter(Boolean)
               .join(" · ")
           : `${countPlaces(group.places.length, group.type)} · ${countThings(group.itemCount)}`

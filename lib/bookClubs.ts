@@ -186,11 +186,15 @@ export type MyBook = {
   hasReview: boolean;
 };
 
-/** Every book on the household's bookshelves (and boxes on them), by title. */
-export async function loadMyBooks(householdId: string): Promise<MyBook[]> {
+/**
+ * Every book you can share: on the household's bookshelves (and boxes on them) that are everyone's
+ * or yours. Someone else's shelf is theirs to share.
+ */
+export async function loadMyBooks(householdId: string, me?: string): Promise<MyBook[]> {
   const places = await loadPlaces(householdId);
   const byId = new Map(places.map((p) => [p.id, p]));
-  const shelves = places.filter((p) => fieldPlaceType(p.id, byId) === "bookshelf");
+  const ownerOf = (p: (typeof places)[number]) => p.ownerId ?? (p.parentId ? byId.get(p.parentId)?.ownerId : null) ?? null;
+  const shelves = places.filter((p) => fieldPlaceType(p.id, byId) === "bookshelf" && (!me || !ownerOf(p) || ownerOf(p) === me));
   if (shelves.length === 0) return [];
   const { data, error } = await supabase()
     .from("stock_items")

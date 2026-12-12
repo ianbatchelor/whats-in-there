@@ -50,8 +50,9 @@ import { Sheet } from "@/components/ui/Sheet";
 import { useCollapsingHeader } from "@/components/common/useCollapsingHeader";
 import { AddPlaceTile, PlaceCard } from "@/components/home/PlaceCard";
 import { AddPlaceSheet } from "@/components/home/AddPlaceSheet";
+import { canChangeOwner, ownerLabel } from "@/lib/domain/placeOwner";
 
-type PlaceInfo = { id: string; name: string; type: LocationType; householdId: string; imagePath?: string | null; parentId?: string | null };
+type PlaceInfo = { id: string; name: string; type: LocationType; householdId: string; imagePath?: string | null; parentId?: string | null; ownerId?: string | null };
 
 export default function PlacePage() {
   return <AuthGate>{(session) => <Place me={session.user.id} />}</AuthGate>;
@@ -307,7 +308,9 @@ function Place({ me }: { me: string }) {
   const lateHere = due.filter((i) => itemStatus(i)?.tone === "late").length;
   const soonHere = due.length - lateHere;
   const boxed = boxes.reduce((n, b) => n + b.itemCount, 0);
+  const whose = guest ? null : ownerLabel(place.parentId ? parent?.ownerId : place.ownerId, me, new Map(members.map((m) => [m.userId, m.displayName])));
   const facts = [
+    whose,
     // "Kitchen fridge · Fridge" says it twice, and "Something else" says nothing, so the kind is left out then.
     parent ? `In ${parent.name}` : place.type === "other" || place.name.toLowerCase().includes(info.label.toLowerCase()) ? null : info.label,
     // The same total as on Home, so a shed with things in boxes doesn't look emptier from inside.
@@ -721,6 +724,9 @@ function Place({ me }: { me: string }) {
           itemCount={count}
           boxCount={boxes.length}
           homes={boxes.length === 0 ? (family ?? []).filter((p) => !p.parentId && p.id !== place.id).map((p) => ({ id: p.id, name: p.name })) : []}
+          people={members.filter((m) => m.role !== "family").map((m) => ({ userId: m.userId, name: m.displayName }))}
+          me={me}
+          canSetOwner={canChangeOwner(place.ownerId, me, members.find((m) => m.userId === me)?.role)}
           onSaved={async () => {
             const p = await loadPlace(place.id).catch(() => null);
             if (p) setPlace(p);

@@ -51,7 +51,7 @@ export function ShareBooksSheet({
     /* eslint-enable react-hooks/set-state-in-effect */
     if (!householdId) return setBooks([]);
     let live = true;
-    Promise.all([loadMyBooks(householdId), loadShared(clubId)])
+    Promise.all([loadMyBooks(householdId, me), loadShared(clubId)])
       .then(([b, s]) => {
         if (!live) return;
         const ids = new Set(b.map((x) => x.id));

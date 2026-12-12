@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/supabase/errors";
-import { coverPhotosAvailable, type LocationType } from "@/lib/household";
+import { coverPhotosAvailable, setPlaceOwner, type LocationType } from "@/lib/household";
 import { discardLabelPhoto, uploadPlacePhoto } from "@/lib/labelPhoto";
 import { PlacePhoto } from "@/components/art/PlacePhoto";
 import { Spinner } from "@/components/ui/Spinner";
@@ -25,10 +25,18 @@ export function EditPlaceSheet({
   homes = [],
   boxCount = 0,
   removeOnly = false,
+  people = [],
+  me,
+  canSetOwner = false,
 }: {
   open: boolean;
   onClose: () => void;
-  place: { id: string; name: string; type: LocationType; householdId: string; imagePath?: string | null; parentId?: string | null };
+  place: { id: string; name: string; type: LocationType; householdId: string; imagePath?: string | null; parentId?: string | null; ownerId?: string | null };
+  /** The adults at home, for "Whose is this?". Shown only when there's more than one. */
+  people?: { userId: string; name: string }[];
+  me?: string;
+  /** Whether you may change whose it is (see canChangeOwner). */
+  canSetOwner?: boolean;
   itemCount: number;
   /** Places this one could sit inside. Empty when it holds boxes itself. */
   homes?: { id: string; name: string }[];
@@ -42,6 +50,7 @@ export function EditPlaceSheet({
   const [name, setName] = useState(place.name);
   const [type, setType] = useState<LocationType>(place.type);
   const [parent, setParent] = useState<string>(place.parentId ?? "");
+  const [owner, setOwner] = useState<string>(place.ownerId ?? "");
   const [confirm, setConfirm] = useState(removeOnly);
   // "Book shelf" saved as a Cupboard: offer the kind its name says.
   const suggested = kindFromName(name, type);
@@ -102,8 +111,19 @@ export function EditPlaceSheet({
     if (cover.kind === "new") changes.image_path = cover.path;
     if (cover.kind === "none") changes.image_path = null;
     const { error } = await supabase().from("storage_locations").update(changes).eq("id", place.id);
+    if (error) {
+      setBusy(null);
+      return setError(friendlyError(error));
+    }
+    if (owner !== (place.ownerId ?? "") && !parent) {
+      try {
+        await setPlaceOwner(place.id, owner || null);
+      } catch (err) {
+        setBusy(null);
+        return setError(friendlyError(err));
+      }
+    }
     setBusy(null);
-    if (error) return setError(friendlyError(error));
     if (cover.kind !== "keep") {
       // The new photo now belongs to the place; the one it replaced is no longer needed.
       if (pending.current && cover.kind === "new") {
@@ -184,6 +204,37 @@ export function EditPlaceSheet({
                   </div>
                 </div>
                 <input ref={picker} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={onPhoto} />
+              </div>
+            ) : null}
+            {people.length > 1 && !parent ? (
+              <div className="flex min-w-0 flex-col gap-1.5" role="group" aria-labelledby="edit-place-owner">
+                <span id="edit-place-owner" className="font-display text-sm font-bold">
+                  Whose is this?
+                </span>
+                {canSetOwner ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {[{ userId: "", name: "Everyone at home" }, ...people].map((p) => (
+                      <button
+                        key={p.userId || "everyone"}
+                        type="button"
+                        aria-pressed={owner === p.userId}
+                        onClick={() => setOwner(p.userId)}
+                        className={`min-h-10 rounded-full border px-3.5 text-[14px] font-semibold transition ${
+                          owner === p.userId ? "border-go bg-go text-on-go" : "border-line bg-card text-fg/80 hover:text-fg"
+                        }`}
+                      >
+                        {p.userId && p.userId === me ? "Me" : p.name}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[14.5px]">{people.find((p) => p.userId === place.ownerId)?.name ?? "Someone else"}&apos;s.</p>
+                )}
+                <p className="text-sm text-mute">
+                  {canSetOwner
+                    ? "Everyone at home still sees it. In a Book Club, a person's shelf is theirs: only they share it, and others at home can borrow from it."
+                    : "Only they, or whoever runs the household, can change this."}
+                </p>
               </div>
             ) : null}
             {homes.length > 0 ? (
