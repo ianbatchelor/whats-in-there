@@ -8,6 +8,8 @@ import { AppShell, SectionLabel } from "@/components/AppShell";
 import { HouseholdLoading, PageHeader } from "@/components/common/PageHeader";
 import { Avatar } from "@/components/ui/Avatar";
 import { Notice } from "@/components/ui/Notice";
+import { ShortVideo } from "@/components/help/ShortVideo";
+import { CHRISTMAS_SHORT } from "@/lib/domain/howItWorks";
 import { IconChevronRight, IconGift, IconList, IconPlus, IconSnow } from "@/components/ui/icons";
 import { useHousehold } from "@/lib/hooks/useHousehold";
 import { usePresentCircle } from "@/lib/hooks/usePresentCircle";
@@ -99,12 +101,13 @@ function Christmas({ session }: { session: Session }) {
 
   return (
     <AppShell>
-      <PageHeader serif
+      <PageHeader
         title="Christmas"
         back={{ href: "/lists/", label: "Lists" }}
         sub={`${countdown(days)}. Presents, lists, decorations and room in the freezer, all in one place.`}
       />
       {error ? <Notice>{error}</Notice> : null}
+
 
       <section aria-labelledby="xp-h" className="flex flex-col gap-2.5">
         <div className="flex items-baseline justify-between">
@@ -146,7 +149,7 @@ function Christmas({ session }: { session: Session }) {
               return (
                 <li key={l.id} className="border-b border-line last:border-b-0">
                   <Link href={`/my-list/?id=${l.id}`} className="flex min-h-16 items-center gap-3 px-4 py-2.5 transition hover:bg-sunk/50">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sunk text-leaf" aria-hidden="true">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sage text-forest" aria-hidden="true">
                       {l.visibility === "family" ? <IconGift className="size-5" /> : <IconList className="size-5" />}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -224,6 +227,11 @@ function Christmas({ session }: { session: Session }) {
           </ul>
         </section>
       ) : null}
+      {/* Last: the people on this page already use the app, so the video is for showing someone else. */}
+      <section aria-labelledby="xv-h" className="flex flex-col gap-2.5">
+        <SectionLabel id="xv-h">Show someone how it works</SectionLabel>
+        <ShortVideo {...CHRISTMAS_SHORT} />
+      </section>
     </AppShell>
   );
 }

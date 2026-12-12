@@ -112,6 +112,22 @@ export default function SignInPage() {
     // onAuthStateChange redirects
   }
 
+  // Apple asks that the app works before anyone hands over an email, so people can try it first.
+  async function tryWithoutAccount() {
+    setError(null);
+    setInfo(null);
+    if (turnstileSiteKey && !captcha && !checkFailed) {
+      setError("Just a moment while we check you're not a robot, then try again.");
+      return;
+    }
+    setBusy(true);
+    const { error } = await supabase().auth.signInAnonymously(captcha ? { options: { captchaToken: captcha } } : undefined);
+    setBusy(false);
+    humanCheck.current?.reset();
+    if (error) return setError(/anonymous sign-ins are disabled/i.test(error.message) ? "Trying without an account isn't switched on yet. Sign in with your email for now." : friendlyError(error));
+    // onAuthStateChange redirects
+  }
+
   const switchTo = (next: "email" | "password") => {
     setStep(next);
     setError(null);
@@ -122,7 +138,7 @@ export default function SignInPage() {
     <AuthFrame>
       <section className="rise flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <h1 className="font-display text-[2.2rem] leading-[1.02] font-bold tracking-[-0.03em] text-balance">
+          <h1 className="font-serif text-[2.1rem] leading-[1.05] font-semibold tracking-[-0.015em] text-forest text-balance">
             {step === "email" ? "Sign in or get started" : step === "password" ? "Sign in with a password" : "Check your email"}
           </h1>
           <p className="text-mute">
@@ -155,6 +171,12 @@ export default function SignInPage() {
             <Button type="button" variant="quiet" className="self-center text-sm" onClick={() => switchTo("password")}>
               Sign in with a password
             </Button>
+            <div className="flex flex-col gap-2 border-t border-line pt-5">
+              <Button type="button" variant="ghost" busy={busy} onClick={tryWithoutAccount} className="w-full">
+                Try it without an account
+              </Button>
+              <p className="text-center text-xs text-mute">Everything works on this phone. Add your email later to share with others or use another device.</p>
+            </div>
           </form>
         ) : step === "password" ? (
           <form onSubmit={signInWithPassword} className="flex flex-col gap-4" noValidate>

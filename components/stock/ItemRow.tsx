@@ -33,6 +33,7 @@ import { isBook } from "@/lib/domain/covers";
 import type { LocationType } from "@/lib/household";
 import { useFadeIn } from "@/components/ui/useFadeIn";
 import { isLongLent, lentFor } from "@/lib/domain/lending";
+import { hasDetails, readingLine } from "@/lib/domain/itemDetails";
 import { colourInfo, wineLine, wineTitle, type WineColour } from "@/lib/domain/wine";
 
 /** A bottle in a wine rack, or anything with wine details. */
@@ -73,6 +74,8 @@ export function itemContext(item: StockItem, place?: string, brandFirst = false)
   // In lists that span places (Home, search), where it is matters more than the brand, and the row is short.
   if (place) return [...parts, place].join(" · ");
   if (item.brand && !brandFirst) parts.push(item.brand);
+  const reading = readingLine(item.details);
+  if (reading) parts.push(reading);
   if (item.weightValue && item.weightUnit) parts.push(formatQuantity(item.weightValue, item.weightUnit));
   if (parts.length > 0) return parts.join(" · ");
   if (item.notes) parts.push(item.notes);
@@ -152,7 +155,7 @@ export function ItemTile({
   imagePath?: string | null;
   size?: number;
   /** Look for a cover with this title and author, when there's no photo. */
-  book?: { title: string; author: string | null } | null;
+  book?: { title: string; author: string | null; coverId?: number | null } | null;
 }) {
   const own = useItemPhoto(imagePath);
   const cover = useBookCover(imagePath ? null : book);
@@ -247,12 +250,15 @@ export function ItemRow({
           <span className="block truncate text-[15px] font-semibold">
             <Highlight text={title} match={highlight} />
           </span>
-          <span className="mt-0.5 flex items-center gap-2">
+          {/* When a badge leaves too little room, the detail drops to its own line rather than being cut to a letter. */}
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <StatusPill item={item} className="lg:hidden" />
             {item.lentTo ? <LentPill item={item} className={place ? "max-w-[60%]" : "max-w-full"} /> : null}
-            <span className="min-w-0 truncate text-[13px] text-mute">
-              <Highlight text={context} match={brandFirst ? highlight : undefined} />
-            </span>
+            {context ? (
+              <span className="min-w-[5rem] max-w-full flex-1 truncate text-[13px] text-mute">
+                <Highlight text={context} match={brandFirst ? highlight : undefined} />
+              </span>
+            ) : null}
           </span>
         </span>
         {addedBy !== undefined ? (
@@ -302,8 +308,8 @@ export function ItemRow({
 }
 
 /** The title and author to find a cover with, for things that are books. */
-export function bookOf(item: StockItem, placeType: LocationType | undefined): { title: string; author: string | null } | null {
-  return isBook(item, placeType) ? { title: item.productName, author: item.brand } : null;
+export function bookOf(item: StockItem, placeType: LocationType | undefined): { title: string; author: string | null; coverId: number | null } | null {
+  return isBook(item, placeType) || hasDetails(item.details) ? { title: item.productName, author: item.brand, coverId: item.details?.coverId ?? null } : null;
 }
 
 /** "Mum · 5 days", for something that's been lent out; the full date is in its title and details. */

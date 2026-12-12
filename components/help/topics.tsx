@@ -53,10 +53,16 @@ export const HELP_TOPICS: HelpTopic[] = [
     group: "Getting started",
     title: "Signing in",
     body: (
+      <>
       <p>
         Enter your email and we send you a code. There&apos;s no password to remember. If the code doesn&apos;t arrive within a
         minute, check your spam folder, then tap <b>Send a new code</b>.
       </p>
+      <p>
+        You can also tap <b>Try it without an account</b>. Everything works, kept for that phone only. To share with family or use
+        another phone, add your email on <b>People</b>, under <b>Your account</b>. Nothing you&apos;ve added is lost.
+      </p>
+      </>
     ),
   },
   {
@@ -78,7 +84,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       <p>
         Shared with everyone at home. Add things with the + button, on the list itself, or from a thing&apos;s details with{" "}
         <b>Add to shopping list</b>. Tick things off as you shop, choose where each one goes, then tap <b>Put it away</b> to add
-        them to their places. If you already have something at home, it says how many and where, so you don&apos;t buy more.
+        them to their places. Back home, Home shows what you bought with a <b>Put them away</b> button, so it&apos;s one tap. If you already have something at home, it says how many and where, so you don&apos;t buy more.
       </p>
     ),
   },
@@ -159,7 +165,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     body: (
       <p>
         From November, the Christmas page shows who&apos;s getting what, lists for the day, where the decorations are, and what to
-        use up to make room in the freezer.
+        use up to make room in the freezer. <Link href="/how-it-works/#christmas">Watch the 30-second video</Link>.
       </p>
     ),
   },
@@ -170,7 +176,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     body: (
       <>
         <p>
-          In the iPhone app, tap <b>Notify me</b> on someone&apos;s wish list, a shared list or a place to hear when something&apos;s added or taken out.
+          In the iPhone app, tap <b>Notify me</b> on someone&apos;s wish list or a shared list, or the bell at the top of a place, to hear when something&apos;s added or taken out.
           Wish lists and lists shared with family or a group start on; lists you share at home and places start off, so the
           shopping list and the freezer don&apos;t buzz all day. Several things added together come as one message, or choose a
           daily summary at 6 pm. A place you follow also sends a 9 am reminder when something in it needs using soon.

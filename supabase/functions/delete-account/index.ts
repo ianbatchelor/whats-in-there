@@ -75,7 +75,9 @@ Deno.serve(async (req) => {
   const user = auth?.user;
   if (!user) return reply(401, { error: "not_signed_in" });
 
-  if (Date.now() / 1000 - lastSignIn(token) > RECENT_SECONDS) return reply(403, { error: "reauth_needed" });
+  // Someone trying the app without an account has no email or password to confirm with: holding this
+  // phone's session is all there is, so they can delete straight away.
+  if (!user.is_anonymous && Date.now() / 1000 - lastSignIn(token) > RECENT_SECONDS) return reply(403, { error: "reauth_needed" });
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 

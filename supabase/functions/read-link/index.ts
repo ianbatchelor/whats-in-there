@@ -27,6 +27,7 @@ import { money, nameFromLink, readPage, safeUrl, tidyTitle, visibleText, type Fo
 const MODEL = "claude-haiku-5-5";
 const PER_USER_PER_MINUTE = 10;
 const PER_USER_PER_MONTH = 100;
+const TRIAL_PER_MONTH = 20; // people trying the app without an account
 const PAGE_TIMEOUT_MS = 7000;
 const IMAGE_TIMEOUT_MS = 6000;
 const MAX_PAGE_BYTES = 2_500_000;
@@ -216,7 +217,7 @@ Deno.serve(async (req) => {
     p_user: user.id,
     p_host: host,
     p_per_minute: PER_USER_PER_MINUTE,
-    p_per_month: PER_USER_PER_MONTH,
+    p_per_month: user.is_anonymous ? TRIAL_PER_MONTH : PER_USER_PER_MONTH,
   });
   const slot = Array.isArray(reserved) ? reserved[0] : reserved;
   if (reserveError || !slot) return reply(500, { error: "failed" });

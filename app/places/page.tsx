@@ -9,6 +9,7 @@ import { useHousehold } from "@/lib/hooks/useHousehold";
 import { usePlaceGuests } from "@/lib/hooks/usePlaceGuests";
 import { useQueryParam } from "@/lib/hooks/useQueryParam";
 import { countThings } from "@/lib/domain/places";
+import { ownerLabel } from "@/lib/domain/placeOwner";
 import type { LocationType } from "@/lib/household";
 import { Notice } from "@/components/ui/Notice";
 import { PLACE_TYPES, countPlaces, placeType } from "@/components/home/placeTypes";
@@ -21,7 +22,7 @@ export default function PlacesPage() {
 }
 
 function Places({ session }: { session: Session }) {
-  const { current, members, places, error, refresh } = useHousehold(session);
+  const { current, members, places, names, error, refresh } = useHousehold(session);
   const guests = usePlaceGuests(session.user.id, current, members, places);
   const raw = useQueryParam("type");
   const [adding, setAdding] = useState(false);
@@ -49,7 +50,13 @@ function Places({ session }: { session: Session }) {
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
           {mine.map((p, i) => (
-            <PlaceCard key={p.id} place={p} index={i} shared={guests.get(p.id)} />
+            <PlaceCard
+              key={p.id}
+              place={p}
+              index={i}
+              shared={guests.get(p.id)}
+              sub={[ownerLabel(p.ownerId, session.user.id, names, p.onlyOwner), countThings(p.itemCount)].filter(Boolean).join(" · ")}
+            />
           ))}
           <AddPlaceTile onClick={() => setAdding(true)} />
         </ul>

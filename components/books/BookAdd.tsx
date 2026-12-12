@@ -8,7 +8,7 @@ import { searchBooks, type FoundBook } from "@/lib/books";
 import { BookCover } from "./Book";
 
 /** A barcode, drawn: what to tap to scan the back of a book. */
-function IconBarcode({ className = "size-5" }: { className?: string }) {
+export function IconBarcode({ className = "size-5" }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
       <g fill="currentColor">

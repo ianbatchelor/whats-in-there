@@ -2,12 +2,12 @@
 
 /* "Warm storage" design tokens. Semantic names so dark mode only swaps values. */
 @theme {
-  --color-bg: #f6f5f1;
+  --color-bg: #f7f3eb;
   --color-card: #ffffff;
-  --color-sunk: #eeede8;
+  --color-sunk: #efe9de;
   --color-fg: #15211c;
-  --color-mute: #66706b;
-  --color-line: #e5e3dd;
+  --color-mute: #5c6661; /* 4.9:1 on the sunk beige, 5.4:1 on the page */
+  --color-line: #e7e0d3;
   --color-ice: #edf0e6;
   --color-go: #1e4a38;
   --color-on-go: #ffffff;
@@ -30,6 +30,21 @@
   /* Group lists: people outside the household. */
   --color-plum: #5b3f6b;
   --color-plum-bg: #efe8f3;
+
+  /* Lists page: the homepage's warm cream and forest green, and a soft tint for each household list. */
+  --color-cream: #f7f3eb;
+  --color-forest: #18382b;
+  --color-on-forest: #fbf6ea;
+  --color-gold: #e3c27a;
+  --color-sage: #dfe9d9;
+  --color-rose: #f2dde0;
+  --color-honey: #f6e9c6;
+  --color-slate: #dde7ee;
+  --color-terracotta: #f3dfd1;
+  /* The seasons' jobs and the pictures people pick for their own lists. */
+  --color-sun: #f9e4b3;
+  --color-frost: #e1eef3;
+  --color-champagne: #f6e6d0;
 
   --font-display: var(--font-jakarta), "Avenir Next", system-ui, sans-serif;
   --font-sans: var(--font-inter), "Segoe UI", system-ui, sans-serif;
@@ -67,6 +82,16 @@
     --color-ok-bg: #17301f;
     --color-plum: #d2b6e2;
     --color-plum-bg: #2b2033;
+    --color-cream: #0e1814;
+    --color-forest: #d9e8dd;
+    --color-sage: #1c2c22;
+    --color-rose: #33232a;
+    --color-honey: #322a17;
+    --color-slate: #1c2832;
+    --color-terracotta: #352419;
+    --color-sun: #352a14;
+    --color-frost: #18282e;
+    --color-champagne: #33271b;
     color-scheme: dark;
   }
 }

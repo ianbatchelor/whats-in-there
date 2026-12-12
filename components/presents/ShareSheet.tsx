@@ -1,5 +1,6 @@
 "use client";
 
+import { EmailFirst, useIsTrial } from "@/components/account/AddEmail";
 import { PeopleLink } from "@/components/common/PeopleLink";
 import { useEffect, useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
@@ -38,6 +39,7 @@ export function ShareSheet({
   /** Lives in the household (not family), so may invite someone into the app for this list. */
   canInvite?: boolean;
 }) {
+  const trial = useIsTrial();
   const [code, setCode] = useState<string | null>(list.shareCode);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -116,6 +118,9 @@ export function ShareSheet({
 
   return (
     <Sheet open={open} onClose={onClose} title={mine ? "Share your list" : `Share ${first}'s list`}>
+      {trial ? (
+        <EmailFirst what="share a list" />
+      ) : (
       <div className="flex flex-col gap-4">
         <p className="text-[15px] text-mute">
           {books
@@ -183,6 +188,7 @@ export function ShareSheet({
           </div>
         ) : null}
       </div>
+      )}
     </Sheet>
   );
 }

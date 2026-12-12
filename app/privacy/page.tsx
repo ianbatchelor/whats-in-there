@@ -19,7 +19,7 @@ export default function PrivacyPage() {
 
       <h2>What we store</h2>
       <ul>
-        <li><b>Your email address</b>, only to send you sign-in codes. We don&apos;t send marketing emails.</li>
+        <li><b>Your email address</b>, only to send you sign-in codes. We don&apos;t send marketing emails. If you try the app without an account, we have no email for you until you add one.</li>
         <li><b>The name you choose</b>, shown to the people in your households.</li>
         <li>
           <b>Your households and what&apos;s in them</b>: places, the things you add (names, amounts, dates, brands, notes, wine tasting notes), photos
@@ -70,6 +70,22 @@ export default function PrivacyPage() {
         name and how many things and people are on it. People who join sign in with their email and can then see the list, everything on
         it, and the names of everyone in the group. They see nothing else of your household, and you see nothing of theirs. Invitation
         links last 7 days; you can stop one or remove someone at any time, and anyone can leave.
+      </p>
+
+      <h2>Book Clubs</h2>
+      <p>
+        If you start or join a <b>Book Club</b>, the other members see your name, never your email address. Joining shares none of your
+        books. For each book you choose to share, members see its title, author, genre and cover, your first name and whether it&apos;s
+        in or lent out. They never see which shelf or room it&apos;s on, your notes, or anything else in your home. Your star rating and
+        review are shown only if you tick &ldquo;Show my star ratings and reviews&rdquo;. Anyone with a club&apos;s invitation link can see
+        its name, the organiser&apos;s name and how many books and people it has. Links last 7 days. A Book Club holds up to 50 people.
+        When you leave, or the organiser removes you, the books you shared come off its shelf straight away; they stay on your own shelves.
+      </p>
+      <p>
+        If you ask to borrow a book in a Book Club, the people who look after that bookshelf see your first name, the book and any note
+        you write. If they say yes, the book shows as lent to you by name on their shelf, and you both see the loan. We keep requests and
+        loans so both sides can see them, and send a phone notification for a request, an answer and a return (the owner confirms when a book is home), plus one reminder a month
+        into a loan. Nobody else in the club sees who asked for what.
       </p>
 
       <h2>Present and book lists you share</h2>
@@ -132,7 +148,7 @@ export default function PrivacyPage() {
         title and author, and then loads the cover picture from Open Library. Nothing about you or your household is sent with it.
       </p>
       <p>
-        When you add a book to a wish list, your device sends the title you type, or the ISBN read from a book&apos;s barcode, to{" "}
+        When you add a book to a wish list or a bookshelf, your device sends the title you type, or the ISBN read from a book&apos;s barcode, to{" "}
         <b>Open Library</b> to find the book. Barcodes are read on your device, so these photos are not sent anywhere.
       </p>
 

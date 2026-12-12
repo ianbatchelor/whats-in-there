@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/supabase/errors";
-import { confirmsWithPassword, deleteMyAccount } from "@/lib/account";
+import { confirmsWithPassword, deleteMyAccount, isTrial } from "@/lib/account";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
@@ -21,6 +21,8 @@ type Step = "explain" | "confirm";
 export function DeleteAccountSheet({ open, onClose, session }: { open: boolean; onClose: () => void; session: Session }) {
   const email = session.user.email ?? "";
   const usePassword = confirmsWithPassword(session.access_token);
+  // Trying it without an account: there's no email or password to confirm with, so one more tap does it.
+  const trial = isTrial(session);
   const [step, setStep] = useState<Step>("explain");
   const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState("");
@@ -60,7 +62,9 @@ export function DeleteAccountSheet({ open, onClose, session }: { open: boolean; 
     setError(null);
     setBusy(true);
     try {
-      if (usePassword) {
+      if (trial) {
+        // nothing to confirm
+      } else if (usePassword) {
         if (!password) throw new Error("Enter your password.");
         if (turnstileSiteKey && !captcha && !checkFailed) throw new Error("Just a moment while we check you're not a robot, then try again.");
         const { error } = await supabase().auth.signInWithPassword({ email, password, ...(captcha ? { options: { captchaToken: captcha } } : {}) });
@@ -98,7 +102,9 @@ export function DeleteAccountSheet({ open, onClose, session }: { open: boolean; 
         </>
       ) : (
         <form onSubmit={confirmAndDelete} className="flex flex-col gap-4" noValidate>
-          {usePassword ? (
+          {trial ? (
+            <p className="text-mute">Everything you&apos;ve added on this trial will be deleted.</p>
+          ) : usePassword ? (
             <>
               <p className="text-mute">To make sure it&apos;s you, enter the password for {email}.</p>
               <Field label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
@@ -121,13 +127,13 @@ export function DeleteAccountSheet({ open, onClose, session }: { open: boolean; 
             </>
           )}
           {error ? <Notice>{error}</Notice> : null}
-          {usePassword || codeSent ? (
+          {trial || usePassword || codeSent ? (
             <Button type="submit" variant="go" className="w-full bg-warn" busy={busy}>Delete my account</Button>
           ) : (
             <Button type="button" className="w-full" busy={busy} onClick={sendCode}>Email me a code</Button>
           )}
           <Button type="button" variant="quiet" onClick={close}>Keep my account</Button>
-          {usePassword || !codeSent ? (
+          {!trial && (usePassword || !codeSent) ? (
             <HumanCheck ref={humanCheck} onToken={setCaptcha} onError={() => setCheckFailed(true)} />
           ) : null}
         </form>

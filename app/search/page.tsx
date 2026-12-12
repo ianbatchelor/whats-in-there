@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldPlaceType } from "@/lib/domain/itemFields";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import type { Session } from "@supabase/supabase-js";
@@ -17,7 +18,7 @@ import { IconBasket, IconBook, IconChevronRight, IconGift, IconList, IconScan, I
 import { matches, searchLists, type ListHit, type ListHitKind, type ListSources } from "@/lib/domain/search";
 import { loadListSources } from "@/lib/search";
 import { KEYS, readLocal, writeLocal } from "@/lib/storage";
-import { tookOutMessage, useQuickTake } from "@/components/stock/useQuickTake";
+import { tookOutMessage } from "@/components/stock/useQuickTake";
 import { placeType } from "@/components/home/placeTypes";
 import { PlacePhoto } from "@/components/art/PlacePhoto";
 import { Highlight, ItemList, ItemListSkeleton, ItemRow } from "@/components/stock/ItemRow";
@@ -65,7 +66,9 @@ function Search({ session }: { session: Session }) {
     const t = setTimeout(async () => {
       setBusy(true);
       try {
-        const found = await searchItems(current.householdId, q);
+        // What's in a place or box whose name matches comes up too.
+        const named = (places ?? []).filter((p) => matches(q, p.name)).map((p) => p.id);
+        const found = await searchItems(current.householdId, q, named);
         if (active) setResults(found);
       } catch (e) {
         if (active) setError(friendlyError(e));
@@ -77,7 +80,7 @@ function Search({ session }: { session: Session }) {
       active = false;
       clearTimeout(t);
     };
-  }, [current, q, version, setError]);
+  }, [current, q, version, setError, places]);
 
   const matchingPlaces = useMemo(() => {
     if (q.length < 2 || !places) return [];
@@ -89,7 +92,6 @@ function Search({ session }: { session: Session }) {
   });
 
   const shown = q.length >= 2 ? results : null;
-  const { taking, takeOne } = useQuickTake(announce, refresh);
   const keptIn = (i: StockItem) => {
     const type = placeById.get(i.locationId)?.type;
     return !!type && isKeepPlace(type);
@@ -241,8 +243,6 @@ function Search({ session }: { session: Session }) {
                         remember();
                         setOpen(it);
                       }}
-                      onTakeOne={takeOne}
-                      taking={taking === item.id}
                     />
                   ))}
                 </ItemList>
@@ -265,9 +265,11 @@ function Search({ session }: { session: Session }) {
       <TakeOutSheet
         item={open}
         placeName={open ? placeById.get(open.locationId)?.name : undefined}
+        placeType={open ? fieldPlaceType(open.locationId, placeById) : undefined}
         keep={open ? keptIn(open) : false}
         householdId={current?.householdId}
         names={names}
+        onUpdated={() => refresh()}
         onClose={() => setOpen(null)}
         onTaken={(before, after, amount, movementId) => {
           refresh();
@@ -296,7 +298,7 @@ function ListHitRow({ hit, query, onOpen }: { hit: ListHit; query: string; onOpe
   return (
     <li>
       <Link href={hit.href} onClick={onOpen} className="flex min-h-14 items-center gap-3 px-3 py-2 transition hover:bg-sunk/60">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sunk text-leaf" aria-hidden="true">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sage text-forest" aria-hidden="true">
           <Icon className="size-5" />
         </span>
         <span className="min-w-0 flex-1">

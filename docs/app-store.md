@@ -18,6 +18,8 @@ What the "store-ready" update added, and the few steps that need someone with ac
 2. **Edge Functions → Deploy a new function → Via editor**: name it `delete-account`, paste `supabase/functions/delete-account/index.ts`, deploy. It needs no secrets. Then, as with extract-product, open the function's **Settings** tab and turn **Verify JWT** off: the function checks the caller's sign-in itself and only ever acts for that person.
 3. **The demo account for Apple's reviewers**: Authentication → Users → Add user → Create new user. Email `appreview@seewhatsinhere.com`, a strong password, tick **Auto Confirm User**. Then in the SQL Editor run `supabase/scripts/demo-account.sql`, which fills it with a sample household (six places, nineteen things). The email address doesn't need a real mailbox.
 
+To keep it looking like this week, run `supabase/scripts/demo-account-extras.sql` once (it adds a bookshelf, a wine rack and a Book Club with a made-up friend, Priya, and registers the household for the nightly date slide), then `supabase/scripts/demo-refresh-cron.sql` once (the nightly job). Every night at 3 am every date in the demo household moves forward by a day, so nothing in it goes out of date and nothing a reviewer added is wiped.
+
 The demo email and password go in App Store Connect → the app → App Review Information → Sign-in required.
 
 ## Checking it

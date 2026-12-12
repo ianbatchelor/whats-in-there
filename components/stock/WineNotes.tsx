@@ -14,7 +14,7 @@ import { Notice } from "@/components/ui/Notice";
 import { IconStar } from "@/components/ui/icons";
 
 /** Five stars to tap. Tapping the chosen star again clears it. */
-function StarPicker({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+export function StarPicker({ value, onChange }: { value: number; onChange: (n: number) => void }) {
   return (
     <div className="flex gap-1" role="radiogroup" aria-label="How many stars">
       {[1, 2, 3, 4, 5].map((n) => (
@@ -34,7 +34,7 @@ function StarPicker({ value, onChange }: { value: number; onChange: (n: number) 
   );
 }
 
-function Stars({ n }: { n: number }) {
+export function Stars({ n }: { n: number }) {
   return (
     <span className="inline-flex shrink-0 gap-px" aria-label={`${n} out of 5 stars`}>
       {[1, 2, 3, 4, 5].map((i) => (

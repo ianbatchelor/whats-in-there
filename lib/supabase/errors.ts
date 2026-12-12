@@ -25,6 +25,13 @@ const messages: Record<string, string> = {
   own_list: "That's the email of the person whose list it is. They can't see what's being got, so they can't be invited onto it.",
   wrong_email: "This invitation was sent to a different email address. Sign out, then sign in with the email it was sent to.",
   too_many_invites: "That's a lot of invitations for one day. Try again tomorrow.",
+  account_needed: "Add your email first, so the people you share with know who you are.",
+  own_book: "That's one of your own books.",
+  not_yours: "This place belongs to someone else. Only they, or whoever runs the household, can change that.",
+  follows_its_place: "A box belongs to whoever the place it's in belongs to.",
+  already_asked: "You've already asked for that one.",
+  already_lent: "It's lent out at the moment. Say yes once it's back, or say no for now.",
+  club_full: "This Book Club is full: it has 50 people already. Ask the organiser to make room.",
   last_owner: "You're the only owner. Make someone else an owner before you leave.",
 };
 

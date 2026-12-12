@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldPlaceType } from "@/lib/domain/itemFields";
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { AuthGate } from "@/components/AuthGate";
@@ -71,7 +72,7 @@ function Lent({ session }: { session: Session }) {
 
   return (
     <AppShell>
-      <PageHeader title="Lent out" back={{ href: "/lists/", label: "Lists" }} sub={sub} />
+      <PageHeader title="Lent out" back={{ href: "/lists/", label: "Lists" }} art="/lists/lent-out.webp" sub={sub} />
       {error ? <Notice>{error}</Notice> : null}
       {!lent ? (
         <HouseholdLoading />
@@ -95,10 +96,12 @@ function Lent({ session }: { session: Session }) {
         <TakeOutSheet
           item={open}
           placeName={open ? placeById.get(open.locationId)?.name : undefined}
+          placeType={open ? fieldPlaceType(open.locationId, placeById) : undefined}
           keep={open ? keptIn(open) : true}
           householdId={current.householdId}
           names={names}
-          onClose={() => setOpen(null)}
+          onUpdated={() => refresh()}
+        onClose={() => setOpen(null)}
           onTaken={(before, after, amount, movementId) => {
             refresh();
             announce(tookOutMessage(before, after, amount, keptIn(before)), movementId);

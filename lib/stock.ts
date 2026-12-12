@@ -6,9 +6,10 @@ import type { StockUnit } from "@/lib/domain/quantity";
 import { loadPlaces, type LocationType } from "@/lib/household";
 import { pickPeeks, type Peek } from "@/lib/domain/boxLook";
 import { isWineColour, type WineDetails } from "@/lib/domain/wine";
+import { fromRow, hasDetails, toRow, type ItemDetails } from "@/lib/domain/itemDetails";
 
 const COLUMNS =
-  "id, location_id, product_name, brand, category, quantity, unit, weight_value, weight_unit, use_by_date, best_before_date, frozen_at, added_at, added_by, notes, image_path, version, lent_to, lent_on, vintage, wine_colour, grape, region, drink_from, drink_until, saved_for";
+  "id, location_id, product_name, brand, category, quantity, unit, weight_value, weight_unit, use_by_date, best_before_date, frozen_at, added_at, added_by, notes, image_path, version, lent_to, lent_on, vintage, wine_colour, grape, region, drink_from, drink_until, saved_for, details";
 
 type Row = Record<string, unknown>;
 
@@ -40,7 +41,15 @@ function toItem(r: Row): StockItem {
     drinkFrom: (r.drink_from as number | null | undefined) ?? null,
     drinkUntil: (r.drink_until as number | null | undefined) ?? null,
     savedFor: (r.saved_for as string | null | undefined) ?? null,
+    details: fromRow(r.details),
   };
+}
+
+/** Saves a thing's extra details (a book's ISBN, reading status, rating…). Empty ones are cleared. */
+export async function setDetails(itemId: string, d: ItemDetails): Promise<StockItem> {
+  const { data, error } = await supabase().rpc("set_item_details", { p_item: itemId, p_details: toRow(d) });
+  if (error) throw error;
+  return toItem(data as Row);
 }
 
 function hasWine(w: Partial<WineDetails> | undefined): w is Partial<WineDetails> {
@@ -82,14 +91,19 @@ export async function loadUseFirst(householdId: string, limit = 4): Promise<Stoc
   return sortUseFirst((data ?? []).map(toItem)).slice(0, limit);
 }
 
-export async function searchItems(householdId: string, query: string): Promise<StockItem[]> {
+/**
+ * Things matching what was typed by name, brand, kind or what a bottle is saved for, plus everything
+ * in `alsoIn`: the places and boxes whose own name matched ("christmas" finds what's in the Christmas box).
+ */
+export async function searchItems(householdId: string, query: string, alsoIn: string[] = []): Promise<StockItem[]> {
   const pattern = likePattern(query);
+  const inPlaces = alsoIn.length > 0 ? `,location_id.in.(${alsoIn.join(",")})` : "";
   const { data, error } = await supabase()
     .from("stock_items")
     .select(COLUMNS)
     .eq("household_id", householdId)
     .eq("status", "in_stock")
-    .or(`product_name.ilike.${pattern},brand.ilike.${pattern},category.ilike.${pattern}`)
+    .or(`product_name.ilike.${pattern},brand.ilike.${pattern},category.ilike.${pattern},saved_for.ilike.${pattern}${inPlaces}`)
     .limit(50);
   if (error) throw error;
   return sortUseFirst((data ?? []).map(toItem));
@@ -136,6 +150,8 @@ export type NewItem = {
   imagePath?: string | null;
   /** For bottles in a wine rack. */
   wine?: Partial<WineDetails>;
+  /** Extra details for some kinds of thing, such as books. */
+  details?: ItemDetails;
 };
 
 async function latestMovementId(itemId: string, action: "add" | "remove" | "move"): Promise<string | null> {
@@ -170,6 +186,7 @@ export async function addItem(input: NewItem): Promise<{ item: StockItem; moveme
   if (error) throw error;
   let item = toItem(data as Row);
   if (hasWine(input.wine)) item = await setWine(item.id, input.wine);
+  if (hasDetails(input.details)) item = await setDetails(item.id, input.details!);
   return { item, movementId: await latestMovementId(item.id, "add") };
 }
 
@@ -201,8 +218,15 @@ export async function addMany(items: NewItem[], onProgress?: (done: number) => v
   return { added: items.length - failed.length, failed };
 }
 
-export async function takeOut(item: StockItem, amount: number): Promise<{ item: StockItem; movementId: string | null }> {
-  const { data, error } = await supabase().rpc("remove_stock", { p_item: item.id, p_amount: amount, p_expected_version: item.version });
+/** Takes some out. `thrown` records it as thrown away rather than used (needs the 7 Dec 2026 database update). */
+export async function takeOut(item: StockItem, amount: number, thrown = false): Promise<{ item: StockItem; movementId: string | null }> {
+  const { data, error } = await supabase().rpc("remove_stock", {
+    p_item: item.id,
+    p_amount: amount,
+    p_expected_version: item.version,
+    // Only sent when needed, so taking things out keeps working before the database update is run.
+    ...(thrown ? { p_thrown: true } : {}),
+  });
   if (error) throw error;
   const updated = toItem(data as Row);
   return { item: updated, movementId: await latestMovementId(item.id, "remove") };
@@ -223,6 +247,8 @@ export type ItemEdit = {
   notes: string | null;
   /** Given for bottles in a wine rack; saved alongside the other details. */
   wine?: Partial<WineDetails>;
+  /** Given when the form shows extra details (books); saved alongside the rest. */
+  details?: ItemDetails;
 };
 
 export async function updateItem(item: StockItem, edit: ItemEdit): Promise<StockItem> {
@@ -242,8 +268,10 @@ export async function updateItem(item: StockItem, edit: ItemEdit): Promise<Stock
     p_notes: edit.notes || null,
   });
   if (error) throw error;
-  const updated = toItem(data as Row);
-  return edit.wine ? setWine(updated.id, edit.wine) : updated;
+  let updated = toItem(data as Row);
+  if (edit.wine) updated = await setWine(updated.id, edit.wine);
+  if (edit.details) updated = await setDetails(updated.id, edit.details);
+  return updated;
 }
 
 /** Moves the whole thing to another place in the household. The move can be undone with its movement id. */
@@ -265,9 +293,17 @@ export async function loadPlacesBeside(
   return places.map((p) => ({ id: p.id, name: p.name, type: p.type, imagePath: p.imagePath ?? null, parentId: p.parentId ?? null, itemCount: p.itemCount }));
 }
 
-/** Lends the thing to someone, or marks it back home when `to` is empty. */
-export async function lendItem(item: StockItem, to: string | null): Promise<StockItem> {
+/** Lends the thing to someone, or marks it back home when `to` is empty. `on` is when, if not today. */
+export async function lendItem(item: StockItem, to: string | null, on?: string | null): Promise<StockItem> {
   const { data, error } = await supabase().rpc("lend_stock", { p_item: item.id, p_to: to?.trim() || null, p_expected_version: item.version });
+  if (error) throw error;
+  const lent = toItem(data as Row);
+  return lent.lentTo && on && on !== lent.lentOn ? setLentOn(lent, on) : lent;
+}
+
+/** Changes when something was lent, for a loan that started before it was written down. */
+export async function setLentOn(item: StockItem, on: string): Promise<StockItem> {
+  const { data, error } = await supabase().rpc("set_lent_on", { p_item: item.id, p_on: on, p_expected_version: item.version });
   if (error) throw error;
   return toItem(data as Row);
 }
@@ -316,6 +352,8 @@ export type Movement = {
   toLocationId: string | null;
   /** For lending: who it went to, or who gave it back. */
   person: string | null;
+  /** Taken out because it was thrown away, not used. */
+  thrown: boolean;
 };
 
 /**
@@ -340,6 +378,7 @@ function movementFields(r: Row) {
     edited: r.action === "adjust" && r.notes === "edited",
     toLocationId: (r.to_location_id as string | null | undefined) ?? null,
     person: r.action === "lend" || r.action === "return" ? ((r.notes as string | null | undefined) ?? null) : null,
+    thrown: r.action === "remove" && r.notes === "thrown away",
   };
 }
 

@@ -67,7 +67,7 @@ function GiftList({ session }: { session: Session }) {
   if (!list || !id) {
     return (
       <AppShell>
-        <PageHeader title="Present list" back={back} serif />
+        <PageHeader title="Present list" back={back} art="/lists/present-ideas.webp" />
         {error ? <Notice>{error}</Notice> : null}
         <p className="rounded-[var(--radius-card)] border-2 border-dashed border-line p-6 text-center text-mute">
           This list isn&apos;t shared with you any more. Ask whoever invited you if you think it should be.
@@ -82,7 +82,7 @@ function GiftList({ session }: { session: Session }) {
 
   return (
     <AppShell>
-      <PageHeader title={`${whose} would love…`} sub={`From ${list.household}. Shared with you only.`} back={back} serif />
+      <PageHeader title={`${whose} would love…`} sub={`From ${list.household}. Shared with you only.`} back={back} art="/lists/present-ideas.webp" />
 
       <div className="rounded-[var(--radius-card)] border border-line bg-card px-5 py-4 text-[15px] text-mute shadow-[var(--shadow-card)]">
         Tap <b className="text-fg">I&apos;m getting this</b> on the one you choose, so nobody buys the same thing twice. {whose} won&apos;t see.{" "}

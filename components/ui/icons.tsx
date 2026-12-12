@@ -15,10 +15,14 @@ export const IconCupboard = ({ className }: P) =>
   svg(<><rect x="3.5" y="3.5" width="17" height="17" rx="2.5" /><path d="M12 3.5v17M9.5 11v2M14.5 11v2" /></>, className);
 export const IconWine = ({ className }: P) => svg(<path d="M8 3h8l-.5 6a3.5 3.5 0 0 1-7 0zM12 12.5V20M8.5 20.5h7" />, className);
 export const IconBox = ({ className }: P) => svg(<path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5zM3.5 7.5 12 12l8.5-4.5M12 12v9" />, className);
+export const IconPlay = ({ className }: P) => svg(<path d="M7 4.5v15l12.5-7.5z" />, className);
 export const IconMinus = ({ className }: P) => svg(<path d="M5 12h14" />, className);
 export const IconPlus = ({ className }: P) => svg(<path d="M12 5v14M5 12h14" />, className);
 export const IconChevronLeft = ({ className }: P) => svg(<path d="m15 5-7 7 7 7" />, className);
 export const IconChevronRight = ({ className }: P) => svg(<path d="m9 5 7 7-7 7" />, className);
+export const IconChevronUp = ({ className }: P) => svg(<path d="m5 15 7-7 7 7" />, className);
+export const IconChevronDown = ({ className }: P) => svg(<path d="m5 9 7 7 7-7" />, className);
+export const IconSliders = ({ className }: P) => svg(<><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></>, className);
 export const IconCopy = ({ className }: P) => svg(<><rect x="8" y="8" width="12" height="12" rx="2.5" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></>, className);
 export const IconCheck = ({ className }: P) => svg(<path d="m5 12.5 4.5 4.5L19 7.5" />, className);
 export const IconUndo = ({ className }: P) => svg(<path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />, className);
@@ -98,3 +102,5 @@ export const IconLock = ({ className }: P) =>
   svg(<><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" /></>, className);
 export const IconBell = ({ className }: P) => svg(<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4" />, className);
 export const IconBellOff = ({ className }: P) => svg(<path d="M8.5 6.2A6 6 0 0 1 18 11v4M6 11v5.5l-1.5 2H17M10 21h4M3.5 3.5l17 17" />, className);
+export const IconBin = ({ className }: P) =>
+  svg(<path d="M4 6.5h16M9.5 6.5V4.5h5v2M6.5 6.5l1 13a1.5 1.5 0 0 0 1.5 1.4h6a1.5 1.5 0 0 0 1.5-1.4l1-13M10 10.5v6M14 10.5v6" />, className);

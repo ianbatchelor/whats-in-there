@@ -46,3 +46,12 @@ export async function deleteMyAccount(): Promise<void> {
   writeLocal(KEYS.accountDeleted, "1"); // the sign-in screen says so once
   await supabase().auth.signOut({ scope: "local" });
 }
+
+/**
+ * Someone trying the app without an account (a Supabase anonymous sign-in). Everything works for
+ * them except sharing, which needs an email so other people know who they are and so nothing
+ * shared is lost if this phone is.
+ */
+export function isTrial(session: { user: { is_anonymous?: boolean } } | null | undefined): boolean {
+  return session?.user.is_anonymous === true;
+}

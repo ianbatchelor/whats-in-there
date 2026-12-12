@@ -21,9 +21,12 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Field } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
-import { IconCheck, IconChevronRight, IconCopy, IconMore } from "@/components/ui/icons";
+import { IconCheck, IconChevronRight, IconCopy, IconMore, IconPlay } from "@/components/ui/icons";
 import Link from "next/link";
 import { DeleteAccountSheet } from "@/components/account/DeleteAccountSheet";
+import { YourName } from "@/components/account/YourName";
+import { AddEmailForm } from "@/components/account/AddEmail";
+import { isTrial } from "@/lib/account";
 import { LegalLinks } from "@/components/common/LegalLinks";
 import { loadAccess } from "@/lib/access";
 import type { Access } from "@/lib/domain/access";
@@ -62,6 +65,8 @@ function Household({ session }: { session: Session }) {
   const [access, setAccess] = useState<Access | null>(null);
 
   const isOwner = current?.role === "owner";
+  /** Trying the app without an account: no signing out (it would lose everything), and sharing waits for an email. */
+  const trial = isTrial(session);
 
   const load = useCallback(async () => {
     const memberships = await loadMemberships(session.user.id);
@@ -207,6 +212,16 @@ function Household({ session }: { session: Session }) {
   const atHome = members.filter((m) => m.role !== "family");
   const family = members.filter((m) => m.role === "family");
 
+  const trialAccount = (
+    <div className="flex flex-col gap-3 border-t border-line pt-3">
+      <p className="text-sm text-mute">
+        You&apos;re trying the app without an account, so everything is kept for this phone only. Add your email to keep it safe, use it on
+        another phone or computer, and share with family.
+      </p>
+      <AddEmailForm onDone={() => load().catch(() => {})} />
+    </div>
+  );
+
   const familySection =
     families.length > 0 ? (
       <section aria-labelledby="families-h" className="flex flex-col gap-2.5">
@@ -258,14 +273,17 @@ function Household({ session }: { session: Session }) {
         </Button>
         <NotificationsLink />
         <div className="flex flex-col gap-8 border-t border-line pt-6">
-          <Button variant="ghost" busy={busy === "signout"} onClick={signOut} className="w-full">
-            Sign out
-          </Button>
+          {trial ? null : (
+            <Button variant="ghost" busy={busy === "signout"} onClick={signOut} className="w-full">
+              Sign out
+            </Button>
+          )}
         </div>
         <section aria-labelledby="account-h" className="flex flex-col gap-2.5">
           <SectionLabel id="account-h">Your account</SectionLabel>
           <div className="flex flex-col gap-1 rounded-[var(--radius-card)] border border-line bg-card px-3.5 py-3 shadow-[var(--shadow-card)]">
-            <p className="truncate text-sm text-mute">Signed in as {session.user.email}</p>
+            <YourName session={session} onSaved={() => load().catch(() => {})} />
+            {trial ? trialAccount : <p className="truncate border-t border-line pt-2 text-sm text-mute">Signed in as {session.user.email}</p>}
             <Button variant="danger" className="min-h-10 self-start px-0! text-[13.5px] font-semibold" onClick={() => setDeleting(true)}>
               Delete my account
             </Button>
@@ -331,6 +349,19 @@ function Household({ session }: { session: Session }) {
         </span>
         <IconChevronRight className="size-4 shrink-0 text-mute/70" />
       </Link>
+      <Link
+        href="/how-it-works/"
+        className="-mt-2 flex min-h-12 items-center gap-3 rounded-2xl border border-line bg-card px-4 text-[14.5px] transition hover:bg-sunk/50"
+      >
+        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-sage text-forest" aria-hidden="true">
+          <IconPlay className="size-3.5 translate-x-px" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <b className="font-semibold">How it works</b>
+          <span className="text-mute"> · a one-minute video</span>
+        </span>
+        <IconChevronRight className="size-4 shrink-0 text-mute/70" />
+      </Link>
 
       <section aria-labelledby="people-h" className="flex flex-col gap-2.5">
         <SectionLabel id="people-h">At home · sees everything</SectionLabel>
@@ -380,7 +411,12 @@ function Household({ session }: { session: Session }) {
       {isOwner ? (
         <section aria-labelledby="invite-h" className="flex flex-col gap-2.5">
           <SectionLabel id="invite-h">Invite someone</SectionLabel>
-          {link ? (
+          {trial ? (
+            <p className="rounded-[var(--radius-card)] border border-line bg-card p-4 text-[15px] text-mute shadow-[var(--shadow-card)]">
+              To invite someone, add your email first, under <a href="#account-h" className="font-semibold text-leaf">Your account</a> below.
+              Everything you&apos;ve added stays.
+            </p>
+          ) : link ? (
             <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-line bg-card p-4 shadow-[var(--shadow-card)]">
               <p className="text-sm">
                 {linkKind === "family"
@@ -436,9 +472,11 @@ function Household({ session }: { session: Session }) {
       <NotificationsLink />
 
       <div className="flex flex-col gap-8 border-t border-line pt-6">
-        <Button variant="ghost" busy={busy === "signout"} onClick={signOut} className="w-full">
-          Sign out
-        </Button>
+        {trial ? null : (
+          <Button variant="ghost" busy={busy === "signout"} onClick={signOut} className="w-full">
+            Sign out
+          </Button>
+        )}
         <Button variant="danger" className="min-h-10 self-center text-[13.5px] font-semibold" onClick={() => setConfirmLeave(true)}>
           Leave this household
         </Button>
@@ -447,7 +485,8 @@ function Household({ session }: { session: Session }) {
       <section aria-labelledby="account-h" className="flex flex-col gap-2.5">
         <SectionLabel id="account-h">Your account</SectionLabel>
         <div className="flex flex-col gap-1 rounded-[var(--radius-card)] border border-line bg-card px-3.5 py-3 shadow-[var(--shadow-card)]">
-          <p className="truncate text-sm text-mute">Signed in as {session.user.email}</p>
+          <YourName session={session} onSaved={() => load().catch(() => {})} />
+          {trial ? trialAccount : <p className="truncate border-t border-line pt-2 text-sm text-mute">Signed in as {session.user.email}</p>}
           <Button variant="danger" className="min-h-10 self-start px-0! text-[13.5px] font-semibold" onClick={() => setDeleting(true)}>
             Delete my account
           </Button>
@@ -470,7 +509,7 @@ function Household({ session }: { session: Session }) {
             ? family.length
               ? "You're the only one living here, so the household and everything in it will be deleted, and family lose its present lists."
               : "You're the only member, so the household and everything in it will be deleted."
-            : "You'll stop seeing its places and everything in them. Someone can invite you back later."}
+            : "You'll stop seeing its places and everything in them. Any place you've made Only me goes with you: it's removed from the household and nobody else sees it. Someone can invite you back later."}
         </p>
         <Button variant="go" className="w-full bg-warn" busy={busy === "leave"} onClick={leave}>
           {atHome.length === 1 ? "Delete household" : "Leave household"}

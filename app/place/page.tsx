@@ -1,5 +1,6 @@
 "use client";
 
+import { READING, type ReadingStatus } from "@/lib/domain/itemDetails";
 import { NotifyBell } from "@/components/notify/NotifyBell";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -22,7 +23,7 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Tip } from "@/components/ui/Tip";
 import { Toast } from "@/components/ui/Toast";
-import { IconChevronLeft, IconChevronRight, IconGrid, IconList, IconLock, IconPencil, IconPeople, IconPlus, IconSearch, IconStack, IconSticker } from "@/components/ui/icons";
+import { IconChevronLeft, IconChevronRight, IconGrid, IconList, IconLock, IconMore, IconPencil, IconPeople, IconPlus, IconSearch, IconStack, IconSticker } from "@/components/ui/icons";
 import { PlacePhoto } from "@/components/art/PlacePhoto";
 import { BoxCover } from "@/components/place/BoxCover";
 import { pickPeeks, toPeek, type Peek } from "@/lib/domain/boxLook";
@@ -41,15 +42,17 @@ import { StarterThings } from "@/components/place/StarterThings";
 import { QuickSheet } from "@/components/place/QuickSheet";
 import { KindHint } from "@/components/place/KindHint";
 import { AddManySheet } from "@/components/stock/AddManySheet";
-import { groupByCategory, looksLikeBooks } from "@/lib/domain/manyItems";
+import { categoryLabel, groupByCategory, looksLikeBooks } from "@/lib/domain/manyItems";
 import { TakeOutSheet } from "@/components/stock/TakeOutSheet";
 import { EditPlaceSheet } from "@/components/stock/EditPlaceSheet";
 import { StickerSheet } from "@/components/stickers/StickerSheet";
+import { Sheet } from "@/components/ui/Sheet";
 import { useCollapsingHeader } from "@/components/common/useCollapsingHeader";
 import { AddPlaceTile, PlaceCard } from "@/components/home/PlaceCard";
 import { AddPlaceSheet } from "@/components/home/AddPlaceSheet";
+import { canChangeOwner, ownerLabel } from "@/lib/domain/placeOwner";
 
-type PlaceInfo = { id: string; name: string; type: LocationType; householdId: string; imagePath?: string | null; parentId?: string | null };
+type PlaceInfo = { id: string; name: string; type: LocationType; householdId: string; imagePath?: string | null; parentId?: string | null; ownerId?: string | null; onlyOwner?: boolean };
 
 export default function PlacePage() {
   return <AuthGate>{(session) => <Place me={session.user.id} />}</AuthGate>;
@@ -71,8 +74,11 @@ function Place({ me }: { me: string }) {
   const [many, setMany] = useState(false);
   const [editing, setEditing] = useState<false | "edit" | "remove">(false);
   const [sticker, setSticker] = useState(false);
+  const [menu, setMenu] = useState(false);
   const [open, setOpen] = useState<StockItem | null>(null);
   const [category, setCategory] = useState<string | null>(null);
+  /** On a bookshelf: show only books being read, finished or not read yet. */
+  const [reading, setReading] = useState<ReadingStatus | null>(null);
   /** In a wine rack: show one colour only. "none" is bottles with no colour set. */
   const [colour, setColour] = useState<WineColour | "none" | null>(null);
   const [last, setLast] = useState<{ actor: string | null; at: string } | null>(null);
@@ -180,7 +186,7 @@ function Place({ me }: { me: string }) {
   }, [place?.id, refresh]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const categories = useMemo(() => {
-    const set = new Set((items ?? []).map((i) => i.category?.trim()).filter((c): c is string => !!c));
+    const set = new Set((items ?? []).map((i) => categoryLabel(i.category)).filter((c): c is string => !!c));
     return [...set].sort((a, b) => a.localeCompare(b));
   }, [items]);
 
@@ -190,20 +196,21 @@ function Place({ me }: { me: string }) {
     const list = place?.type === "wine" ? sortRack(items, new Date().getFullYear()) : items;
     return list.filter(
       (i) =>
-        (!category || i.category?.trim() === category) &&
+        (!category || categoryLabel(i.category) === category) &&
         (!colour || (i.wineColour ?? "none") === colour) &&
+        (!reading || i.details?.reading === reading) &&
         (!q || [i.productName, i.brand, i.category, i.notes, i.grape, i.region, i.vintage ? String(i.vintage) : null].some((v) => v?.toLowerCase().includes(q))),
     );
-  }, [items, filter, category, colour, place?.type]);
+  }, [items, filter, category, colour, reading, place?.type]);
 
   // Shelves, rails and boxes read best in sections (Fiction, Coats…) in A to Z order; food stays
   // in use-first order. Sections show only when nothing is being searched or filtered.
   const sections = useMemo(() => {
-    if (!place || !items || isUseUpPlace(place.type) || filter.trim() || category) return null;
-    const cats = items.map((i) => i.category?.trim() ?? "").filter(Boolean);
+    if (!place || !items || isUseUpPlace(place.type) || filter.trim() || category || reading) return null;
+    const cats = items.map((i) => categoryLabel(i.category) ?? "").filter(Boolean);
     if (new Set(cats).size < 2) return null;
-    return groupByCategory(items, (i) => ({ name: i.productName, detail: i.brand ?? "", category: i.category?.trim() || "Other" }), looksLikeBooks(cats));
-  }, [place, items, filter, category]);
+    return groupByCategory(items, (i) => ({ name: i.productName, detail: i.brand ?? "", category: categoryLabel(i.category) ?? "Other" }), looksLikeBooks(cats));
+  }, [place, items, filter, category, reading]);
 
   // Covers for the boxes inside this place: one query for a few things from each. Reloaded when a
   // box is added, renamed or gets more things (its count changes).
@@ -258,7 +265,7 @@ function Place({ me }: { me: string }) {
   if (missing) {
     return (
       <Screen className="justify-center">
-        <h1 className="font-display text-2xl font-bold">This place isn&apos;t available</h1>
+        <h1 className="font-serif text-[2.1rem] leading-[1.05] font-semibold tracking-[-0.015em] text-forest">This place isn&apos;t available</h1>
         <p className="text-mute">It may have been removed, or it belongs to a household you&apos;re not in.</p>
         <Link href="/" className="font-bold text-go">
           Go to your places
@@ -289,8 +296,11 @@ function Place({ me }: { me: string }) {
   const grid = keep && view === "grid";
   const lentHere = (items ?? []).filter((i) => i.lentTo).length;
   const count = items?.length ?? 0;
-  const filtering = filter.trim() !== "" || category !== null || colour !== null;
+  const filtering = filter.trim() !== "" || category !== null || colour !== null || reading !== null;
+  const readingCounts = READING.map((r) => ({ ...r, n: (items ?? []).filter((i) => i.details?.reading === r.value).length })).filter((r) => r.n > 0);
   const isWineRack = place.type === "wine";
+  // A plain box or shelf takes its details from the place it's in: a shelf in the bookshelf holds books.
+  const fieldType = parent && (place.type === "box" || place.type === "other") ? parent.type : place.type;
   const year = new Date().getFullYear();
   const bottleCount = (items ?? []).reduce((n, i) => n + i.quantity, 0);
   const toDrink = isWineRack ? (items ?? []).filter((i) => drinkSoon(i, year)).length : 0;
@@ -298,7 +308,16 @@ function Place({ me }: { me: string }) {
   const lateHere = due.filter((i) => itemStatus(i)?.tone === "late").length;
   const soonHere = due.length - lateHere;
   const boxed = boxes.reduce((n, b) => n + b.itemCount, 0);
+  const whose = guest
+    ? null
+    : ownerLabel(
+        place.parentId ? parent?.ownerId : place.ownerId,
+        me,
+        new Map(members.map((m) => [m.userId, m.displayName])),
+        place.parentId ? parent?.onlyOwner : place.onlyOwner,
+      );
   const facts = [
+    whose,
     // "Kitchen fridge · Fridge" says it twice, and "Something else" says nothing, so the kind is left out then.
     parent ? `In ${parent.name}` : place.type === "other" || place.name.toLowerCase().includes(info.label.toLowerCase()) ? null : info.label,
     // The same total as on Home, so a shed with things in boxes doesn't look emptier from inside.
@@ -322,7 +341,7 @@ function Place({ me }: { me: string }) {
       placeId={place.id}
       type={place.type}
       have={(items ?? []).map((i) => i.productName)}
-      label="Quick add"
+      label={items && items.length === 0 ? "Tap the things you have" : "Quick add"}
       onAdded={(item, movementId) => {
         refresh(place.id);
         announce(`Added ${item.productName}`, movementId);
@@ -330,7 +349,7 @@ function Place({ me }: { me: string }) {
       onError={setError}
     />
   );
-  const catCount = (c: string) => (items ?? []).filter((i) => i.category?.trim() === c).length;
+  const catCount = (c: string) => (items ?? []).filter((i) => categoryLabel(i.category) === c).length;
 
   return (
     <AppShell wide>
@@ -338,7 +357,8 @@ function Place({ me }: { me: string }) {
         ref={heroHeader}
         className="reveal relative z-20 -mx-4 -mt-[max(16px,env(safe-area-inset-top))] overflow-hidden max-sm:sticky max-sm:top-0 max-sm:shadow-[0_10px_24px_-18px_rgba(0,0,0,0.5)] sm:mx-0 sm:mt-0 sm:rounded-[24px]"
       >
-        <div className="h-56 sm:h-64 lg:h-72">
+        {/* Shorter once there are things in it, so more of them fit on the first screen. */}
+        <div className={items && items.length > 0 ? "h-44 sm:h-56 lg:h-64" : "h-56 sm:h-64 lg:h-72"}>
           {place.parentId ? (
             <BoxCover
               id={place.id}
@@ -371,20 +391,17 @@ function Place({ me }: { me: string }) {
           <span ref={heroSmall} aria-hidden="true" className="min-w-0 flex-1 truncate font-serif text-[18px] font-semibold text-[#fffdf8] opacity-0 sm:hidden">
             {place.name}
           </span>
-          <div className={`flex shrink-0 gap-2 ${guest ? "hidden" : ""}`}>
+          <div className="flex shrink-0 gap-2">
+            {place.parentId ? null : <NotifyBell kind="place" id={place.id} tone="onPhoto" />}
+            {/* One labelled menu instead of a row of unlabelled icons: what each does is written out. */}
             <button
-              onClick={() => setSticker(true)}
-              aria-label={`Sticker and QR label for ${place.name}`}
+              hidden={guest}
+              onClick={() => setMenu(true)}
+              aria-label={`More for ${place.name}`}
+              aria-haspopup="dialog"
               className="grid size-11 place-items-center rounded-full bg-[#fffdf8]/92 text-[#17242a] shadow-[var(--shadow-card)] backdrop-blur transition hover:bg-[#fffdf8]"
             >
-              <IconSticker className="size-5" />
-            </button>
-            <button
-              onClick={() => setEditing("edit")}
-              aria-label={`Edit ${place.name}`}
-              className="grid size-11 place-items-center rounded-full bg-[#fffdf8]/92 text-[#17242a] shadow-[var(--shadow-card)] backdrop-blur transition hover:bg-[#fffdf8]"
-            >
-              <IconPencil className="size-[18px]" />
+              <IconMore className="size-5" />
             </button>
           </div>
         </div>
@@ -397,12 +414,6 @@ function Place({ me }: { me: string }) {
           <p className="truncate text-[14px] text-[#fffdf8]/90">{summary}</p>
         </div>
       </div>
-
-      {place.parentId ? null : (
-        <div className="-mb-2 flex justify-end">
-          <NotifyBell kind="place" id={place.id} />
-        </div>
-      )}
 
       {error ? <Notice>{error}</Notice> : null}
 
@@ -461,6 +472,30 @@ function Place({ me }: { me: string }) {
             </Button>
           </div>
           {isWineRack ? <WineSummary items={items} colour={colour} onColour={setColour} /> : null}
+          {fieldType === "bookshelf" && (items?.length ?? 0) > 0 && !guest ? (
+            <Link href="/book-clubs/" className="flex min-h-11 w-fit items-center gap-1.5 text-[14px] font-semibold text-leaf">
+              <IconPeople className="size-[18px]" /> Share these books with a Book Club <IconChevronRight className="size-4" />
+            </Link>
+          ) : null}
+          {readingCounts.length > 0 ? (
+            <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filter by reading">
+              {readingCounts.map((r) => {
+                const on = reading === r.value;
+                return (
+                  <button
+                    key={r.value}
+                    onClick={() => setReading(on ? null : r.value)}
+                    aria-pressed={on}
+                    className={`min-h-9 shrink-0 rounded-full border px-3.5 text-[13px] font-semibold transition ${
+                      on ? "border-go bg-go text-on-go" : "border-line bg-card text-fg/80 hover:text-fg"
+                    }`}
+                  >
+                    {r.label} <span className={on ? "opacity-80" : "text-mute"}>{r.n}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
           {categories.length > 1 && !isWineRack ? (
             <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filter by category">
               {[null, ...categories].map((c) => {
@@ -509,29 +544,19 @@ function Place({ me }: { me: string }) {
           <div>
             <h2 className="font-display text-lg font-bold">Empty for now</h2>
             <p className="mt-0.5 text-[14.5px] text-mute">
-              {shelfFirst ? `One photo of the ${place.type === "wardrobe" ? "rail" : "shelf"} lists everything on it.` : `Add things as you put them in, like “${info.thing}”.`}
+              {shelfFirst
+                ? `One photo of the ${place.type === "wardrobe" ? "rail" : "shelf"} lists everything on it.`
+                : `The quickest start: one photo of a ${place.type === "freezer" ? "drawer or shelf" : "shelf"} lists everything on it. Or tap the things below that you have.`}
             </p>
           </div>
-          {/* One clear next step; the other ways in are quieter links. */}
-          {shelfFirst ? (
-            <Button onClick={() => setMany(true)} className="self-start">
-              <IconStack /> {place.type === "wardrobe" ? "Snap the rail" : "Snap the shelf"}
-            </Button>
-          ) : (
-            <Button onClick={() => setAdding(true)} className="self-start">
-              <IconPlus /> Add the first thing
-            </Button>
-          )}
+          {/* One clear next step, the fastest way to fill a place; the other ways in are quieter links. */}
+          <Button onClick={() => setMany(true)} className="self-start">
+            <IconStack /> {place.type === "wardrobe" ? "Snap the rail" : place.type === "freezer" ? "Snap a drawer" : "Snap the shelf"}
+          </Button>
           <div className="flex flex-wrap gap-x-5 gap-y-1 text-[14.5px] font-semibold text-leaf">
-            {shelfFirst ? (
-              <button onClick={() => setAdding(true)} className="min-h-10">
-                Add one by one
-              </button>
-            ) : place.type === "freezer" || place.type === "fridge" ? null : (
-              <button onClick={() => setMany(true)} className="min-h-10">
-                Snap a whole shelf
-              </button>
-            )}
+            <button onClick={() => setAdding(true)} className="min-h-10">
+              Add one thing
+            </button>
             {canHoldBoxes && !guest ? (
               <button onClick={() => setAddingBox(true)} className="min-h-10">
                 Add a box or shelf inside
@@ -544,6 +569,7 @@ function Place({ me }: { me: string }) {
         <p className="text-mute">
           Nothing matches{filter.trim() ? <> &ldquo;{filter.trim()}&rdquo;</> : null}
           {category ? ` in ${category}` : ""}
+          {reading ? ` marked ${READING.find((r) => r.value === reading)!.label.toLowerCase()}` : ""}
           {colour ? ` in ${colour === "none" ? "bottles with no colour" : colour === "rose" ? "rosé" : colour}` : ""}.
         </p>
       ) : sections ? (
@@ -576,7 +602,7 @@ function Place({ me }: { me: string }) {
       ) : (
         <section aria-labelledby="items-h" className="flex flex-col gap-2.5">
           {guest || filtering ? null : (
-            <Tip id="place-minus">
+            <Tip id="place-minus" once>
               Tap <b>&minus;</b> to take one out. Tap a thing to move it, lend it or change it.
             </Tip>
           )}
@@ -648,6 +674,7 @@ function Place({ me }: { me: string }) {
           announce(isWineRack ? `Added ${item.quantity === 1 ? "a bottle" : `${item.quantity} bottles`} of ${item.productName}` : `Added ${item.productName}`, movementId);
         }}
         onMany={() => setMany(true)}
+        fieldType={fieldType}
       />
       {many ? (
         <AddManySheet
@@ -681,8 +708,10 @@ function Place({ me }: { me: string }) {
         item={open}
         keep={keep}
         wine={isWineRack}
+        placeType={fieldType}
         householdId={guest ? undefined : place.householdId}
         names={names}
+        onUpdated={() => refresh(place.id)}
         onClose={() => setOpen(null)}
         onTaken={(before, after, amount, movementId) => {
           refresh(place.id);
@@ -702,6 +731,9 @@ function Place({ me }: { me: string }) {
           itemCount={count}
           boxCount={boxes.length}
           homes={boxes.length === 0 ? (family ?? []).filter((p) => !p.parentId && p.id !== place.id).map((p) => ({ id: p.id, name: p.name })) : []}
+          people={members.filter((m) => m.role !== "family").map((m) => ({ userId: m.userId, name: m.displayName }))}
+          me={me}
+          canSetOwner={canChangeOwner(place.ownerId, me, members.find((m) => m.userId === me)?.role)}
           onSaved={async () => {
             const p = await loadPlace(place.id).catch(() => null);
             if (p) setPlace(p);
@@ -734,6 +766,43 @@ function Place({ me }: { me: string }) {
         />
       ) : null}
       {sticker ? <StickerSheet open={sticker} onClose={() => setSticker(false)} place={place} /> : null}
+      <Sheet open={menu} onClose={() => setMenu(false)} title={place.name}>
+        <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-card">
+          {[
+            { label: place.parentId ? "Edit this box" : "Edit this place", hint: "Name, kind and photo", Icon: IconPencil, run: () => setEditing("edit") },
+            { label: "Sticker and QR label", hint: "Tap or scan to open this page", Icon: IconSticker, run: () => setSticker(true) },
+            ...(place.parentId ? [] : [{ label: "Who else uses this?", hint: "Share it with family or a neighbour", Icon: IconPeople, run: () => setSharing(true) }]),
+          ].map(({ label, hint, Icon, run }) => (
+            <li key={label}>
+              <button
+                onClick={() => {
+                  setMenu(false);
+                  run();
+                }}
+                className="flex min-h-14 w-full items-center gap-3.5 px-4 py-2.5 text-left transition hover:bg-sunk"
+              >
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sage text-forest">
+                  <Icon className="size-[18px]" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-semibold">{label}</span>
+                  <span className="block text-[13px] text-mute">{hint}</span>
+                </span>
+                <IconChevronRight className="size-4 shrink-0 text-mute/60" />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <button
+          onClick={() => {
+            setMenu(false);
+            setEditing("remove");
+          }}
+          className="mt-3 min-h-11 w-full text-[15px] font-semibold text-warn"
+        >
+          Remove {place.parentId ? "this box" : "this place"}…
+        </button>
+      </Sheet>
       <Toast toast={toast} onDone={clear} />
     </AppShell>
   );
