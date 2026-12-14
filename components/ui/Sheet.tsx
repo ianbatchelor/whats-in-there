@@ -38,6 +38,57 @@ export function Sheet({
     if (!open && d.open) d.close();
   }, [open]);
 
+  // On iPhone, tapping into a field when the keyboard isn't up yet slides the page up to make room,
+  // and WebKit can leave the text cursor drawn where the field used to be, under the text (the first
+  // field you tap in a sheet). Once the page has finished moving, redraw the cursor in place.
+  useEffect(() => {
+    const d = ref.current;
+    if (!open || !d) return;
+    let field: HTMLInputElement | HTMLTextAreaElement | null = null;
+    let timers: number[] = [];
+    let focusedAt = 0;
+    const redraw = () => {
+      const el = field;
+      if (!el || document.activeElement !== el) return;
+      try {
+        const { selectionStart: start, selectionEnd: end, selectionDirection: dir } = el;
+        if (start !== null && end !== null) el.setSelectionRange(start, end, dir ?? undefined);
+      } catch {
+        /* number and date fields have no text cursor to move */
+      }
+      // A one-frame layer change makes WebKit repaint the field, cursor included.
+      el.style.transform = "translateZ(0)";
+      requestAnimationFrame(() => {
+        el.style.transform = "";
+      });
+    };
+    const soon = () => {
+      // Only the move that follows tapping into a field; scrolling the sheet later needs nothing.
+      if (!field || performance.now() - focusedAt > 1500) return;
+      timers.forEach((t) => window.clearTimeout(t));
+      // Once straight after the move, and again when the keyboard has finished sliding in.
+      timers = [window.setTimeout(redraw, 60), window.setTimeout(redraw, 450)];
+    };
+    const onFocusIn = (e: FocusEvent) => {
+      const el = e.target;
+      field = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el : null;
+      focusedAt = performance.now();
+      if (field) soon();
+    };
+    const vv = window.visualViewport;
+    d.addEventListener("focusin", onFocusIn);
+    d.addEventListener("scroll", soon, { passive: true });
+    vv?.addEventListener("resize", soon);
+    vv?.addEventListener("scroll", soon);
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t));
+      d.removeEventListener("focusin", onFocusIn);
+      d.removeEventListener("scroll", soon);
+      vv?.removeEventListener("resize", soon);
+      vv?.removeEventListener("scroll", soon);
+    };
+  }, [open]);
+
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === "mouse" || (e.target as HTMLElement).closest("button")) return;
     drag.current = { id: e.pointerId, y: e.clientY, t: e.timeStamp };

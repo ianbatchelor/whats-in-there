@@ -682,6 +682,7 @@ function Place({ me }: { me: string }) {
           onClose={() => setMany(false)}
           place={place}
           existing={items ?? []}
+          fieldType={fieldType}
           onAdded={(words) => {
             refresh(place.id);
             announce(`Added ${words} to ${place.name}`, null);

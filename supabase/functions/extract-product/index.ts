@@ -26,7 +26,9 @@
 // Many things at once: with `mode: "many"`, the same photos are read as a shelf, rail or drawer of
 // separate things (a bookshelf, a wardrobe) and the reply is a list of them, each with a name, a
 // detail (the author of a book, the brand of clothes), a category to sort by, and how many. One
-// photo of a shelf is one read against the limits, however many things are on it.
+// photo of a shelf is one read against the limits, however many things are on it. With `only: "books"`
+// (sent for a bookshelf) the reader lists books alone and marks anything else, which is then dropped,
+// so ornaments, plants and photo frames on the shelf never reach the list.
 
 import Anthropic from "npm:@anthropic-ai/sdk@1.4.0";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.118.0";
@@ -140,6 +142,34 @@ const MANY_SCHEMA = {
   },
 } as const;
 
+// For a bookshelf: the same list, with each entry saying whether it is a book, so anything that slips
+// through the instructions can still be dropped here.
+const BOOKS_SCHEMA = {
+  ...MANY_SCHEMA,
+  properties: {
+    ...MANY_SCHEMA.properties,
+    items: {
+      type: "array",
+      items: {
+        ...MANY_SCHEMA.properties.items.items,
+        required: [...MANY_SCHEMA.properties.items.items.required, "is_book"],
+        properties: {
+          ...MANY_SCHEMA.properties.items.items.properties,
+          is_book: { type: "boolean", description: "True only for a book (including a boxed set, annual or bound comic). False for anything else." },
+        },
+      },
+    },
+  },
+} as const;
+
+const BOOKS_ONLY = `
+
+This place is a bookshelf, and the person only wants their books listed.
+- List books only: novels, non-fiction, cookbooks, children's books, annuals, graphic novels, boxed sets of books.
+- Leave out everything else on the shelves, even if it has writing on it: ornaments, figures, vases, plants, candles, photos and frames, clocks, boxes, baskets, toys, games, DVDs, CDs, records, magazines, folders, files and stationery.
+- Set is_book to true for each book. If you are not sure something is a book, leave it out.
+- kind is "books". If there are no books you can read, set readable to false and items to [].`;
+
 const MANY_SYSTEM = `You list the separate things in photos of a shelf, rail, drawer or cupboard for a UK home inventory app, so a person can add them all at once and then check the list.
 You may get up to three photos of the same place (say the left and right halves of a long shelf). Count each real thing once, even where photos overlap.
 
@@ -218,10 +248,12 @@ Deno.serve(async (req) => {
   let householdId = "";
   let imagePaths: string[] = [];
   let many = false;
+  let booksOnly = false;
   try {
     const body = await req.json();
     householdId = String(body?.householdId ?? "");
     many = body?.mode === "many";
+    booksOnly = many && body?.only === "books";
     const raw = Array.isArray(body?.imagePaths) ? body.imagePaths : body?.imagePath ? [body.imagePath] : [];
     imagePaths = raw.map((p: unknown) => String(p));
   } catch {
@@ -289,8 +321,8 @@ Deno.serve(async (req) => {
       model: MODEL,
       // A full bookshelf is a long list, and reading small spines needs a little more care.
       max_tokens: many ? 16000 : 4000,
-      output_config: { effort: many ? "medium" : "low", format: { type: "json_schema", schema: many ? MANY_SCHEMA : SCHEMA } },
-      system: many ? MANY_SYSTEM : SYSTEM,
+      output_config: { effort: many ? "medium" : "low", format: { type: "json_schema", schema: booksOnly ? BOOKS_SCHEMA : many ? MANY_SCHEMA : SCHEMA } },
+      system: booksOnly ? MANY_SYSTEM + BOOKS_ONLY : many ? MANY_SYSTEM : SYSTEM,
       messages: [
         {
           role: "user",
@@ -298,7 +330,9 @@ Deno.serve(async (req) => {
             ...pictures,
             {
               type: "text",
-              text: many
+              text: booksOnly
+                ? `List every book you can make out${images.length > 1 ? ` across these ${images.length} photos of the same bookshelf` : " on this bookshelf"}, and nothing else.`
+                : many
                 ? `List every separate thing you can make out${images.length > 1 ? ` across these ${images.length} photos of the same place` : " in this photo"}.`
                 : `Today is ${today}. Read this label${images.length > 1 ? ` from these ${images.length} photos of the same pack` : ""}.`,
             },
@@ -323,10 +357,22 @@ Deno.serve(async (req) => {
     }
     const reading = JSON.parse(text.text);
     if (many) {
-      const items = Array.isArray(reading?.items) ? reading.items.slice(0, MAX_ITEMS) : [];
-      await log({ ...usage, parsed_json: { kind: reading?.kind, count: items.length }, error_code: items.length ? null : "none_found" });
+      const all = Array.isArray(reading?.items) ? reading.items : [];
+      // On a bookshelf, keep the books and drop the is_book mark, which the app doesn't need.
+      const kept = booksOnly ? all.filter((i: { is_book?: unknown }) => i?.is_book === true) : all;
+      const items = kept.slice(0, MAX_ITEMS).map((i: Record<string, unknown>) => {
+        if (!booksOnly) return i;
+        const { is_book: _, ...rest } = i;
+        return rest;
+      });
+      const dropped = all.length - kept.length;
+      await log({
+        ...usage,
+        parsed_json: { kind: reading?.kind, count: items.length, ...(booksOnly ? { books_only: true, dropped } : {}) },
+        error_code: items.length ? null : "none_found",
+      });
       if (reading?.readable === false || !items.length) return reply(422, { error: "unreadable" });
-      return reply(200, { list: { kind: reading.kind, items } });
+      return reply(200, { list: { kind: booksOnly ? "books" : reading.kind, items } });
     }
     const barcode = validBarcode(reading?.barcode);
     if (reading?.readable === false && !barcode) {
