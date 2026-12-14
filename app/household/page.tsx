@@ -25,6 +25,7 @@ import { IconCheck, IconChevronRight, IconCopy, IconMore, IconPlay } from "@/com
 import Link from "next/link";
 import { DeleteAccountSheet } from "@/components/account/DeleteAccountSheet";
 import { YourName } from "@/components/account/YourName";
+import { AppearanceChoice } from "@/components/account/AppearanceChoice";
 import { AddEmailForm } from "@/components/account/AddEmail";
 import { isTrial } from "@/lib/account";
 import { LegalLinks } from "@/components/common/LegalLinks";
@@ -272,6 +273,7 @@ function Household({ session }: { session: Session }) {
           Set up my own household
         </Button>
         <NotificationsLink />
+        <AppearanceChoice session={session} />
         <div className="flex flex-col gap-8 border-t border-line pt-6">
           {trial ? null : (
             <Button variant="ghost" busy={busy === "signout"} onClick={signOut} className="w-full">
@@ -470,6 +472,8 @@ function Household({ session }: { session: Session }) {
       ) : null}
 
       <NotificationsLink />
+
+      <AppearanceChoice session={session} />
 
       <div className="flex flex-col gap-8 border-t border-line pt-6">
         {trial ? null : (
