@@ -110,9 +110,14 @@ async function functionError(error: unknown): Promise<string> {
 
 export type ListResult = { ok: true; kind: ListKind; items: ListItem[] } | { ok: false; code: string };
 
-/** Asks the reader for every separate thing in photos of one shelf, rail or drawer. */
-export async function readListPhoto(householdId: string, imagePaths: string[]): Promise<ListResult> {
-  const { data, error } = await supabase().functions.invoke("extract-product", { body: { householdId, imagePaths, mode: "many" } });
+/**
+ * Asks the reader for every separate thing in photos of one shelf, rail or drawer. With only "books"
+ * (a bookshelf), ornaments, plants, photo frames and the like are left out.
+ */
+export async function readListPhoto(householdId: string, imagePaths: string[], only?: "books"): Promise<ListResult> {
+  const { data, error } = await supabase().functions.invoke("extract-product", {
+    body: { householdId, imagePaths, mode: "many", ...(only ? { only } : {}) },
+  });
   if (error) return { ok: false, code: await functionError(error) };
   const body = data as { list?: unknown; reading?: unknown } | null;
   // An older deployment ignores the mode and reads one label instead.

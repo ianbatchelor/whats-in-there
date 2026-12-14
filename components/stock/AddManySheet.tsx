@@ -35,6 +35,12 @@ function tips(type: LocationType): {
       body: "Open the doors so the whole rail fits, in good light. For drawers, lay things out side by side. Each thing is listed with a name and a type, like Jumpers or Coats.",
       reading: "Looking through the clothes…",
     };
+  if (type === "bookshelf")
+    return {
+      title: "Snap a whole shelf",
+      body: "Stand back so the shelf fits, with spines facing you and good light. Only books are listed, by title and author, sorted into sections. Ornaments and other bits are left out. About one shelf per photo reads best.",
+      reading: "Reading the spines…",
+    };
   return {
     title: "Snap a whole shelf",
     body: "Stand back so the shelf fits, with spines or labels facing you and good light. Books are listed by title and author and sorted into sections. About one shelf per photo reads best.",
@@ -48,10 +54,13 @@ export function AddManySheet({
   place,
   existing,
   onAdded,
+  fieldType,
 }: {
   open: boolean;
   onClose: () => void;
   place: SheetPlace;
+  /** The kind of place that decides what to look for, when it isn't the place's own (a shelf inside a bookshelf). */
+  fieldType?: LocationType;
   /** What's already recorded here, so the same things aren't added twice. */
   existing: StockItem[];
   /** How many were added, in words such as "12 books". */
@@ -67,7 +76,8 @@ export function AddManySheet({
   const library = useRef<HTMLInputElement>(null);
   const attempt = useRef(0);
   const previews = useRef<string[]>([]);
-  const t = tips(place.type);
+  const kindOfPlace = fieldType ?? place.type;
+  const t = tips(kindOfPlace);
 
   useEffect(() => {
     const urls = previews.current;
@@ -110,7 +120,7 @@ export function AddManySheet({
       if (mine !== attempt.current) return;
       setStage({ state: "reading", preview, more });
       path = await uploadReadingPhoto(place.householdId, small);
-      const result = await readListPhoto(place.householdId, [path]);
+      const result = await readListPhoto(place.householdId, [path], kindOfPlace === "bookshelf" ? "books" : undefined);
       void discardLabelPhoto(path);
       if (mine !== attempt.current) return;
       if (!result.ok) {

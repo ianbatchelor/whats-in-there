@@ -214,6 +214,7 @@ function Add({ session }: { session: Session }) {
           onClose={() => setOpen(null)}
           place={{ ...target, householdId: current.householdId }}
           existing={existing}
+          fieldType={fieldPlaceType(target.id, placeById)}
           onAdded={(words) => {
             writeLocal(KEYS.lastPlace, target.id);
             refresh();
