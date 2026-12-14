@@ -104,3 +104,7 @@ export const IconBell = ({ className }: P) => svg(<path d="M6 16.5V11a6 6 0 0 1 
 export const IconBellOff = ({ className }: P) => svg(<path d="M8.5 6.2A6 6 0 0 1 18 11v4M6 11v5.5l-1.5 2H17M10 21h4M3.5 3.5l17 17" />, className);
 export const IconBin = ({ className }: P) =>
   svg(<path d="M4 6.5h16M9.5 6.5V4.5h5v2M6.5 6.5l1 13a1.5 1.5 0 0 0 1.5 1.4h6a1.5 1.5 0 0 0 1.5-1.4l1-13M10 10.5v6M14 10.5v6" />, className);
+export const IconSun = ({ className }: P) =>
+  svg(<><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></>, className);
+export const IconMoon = ({ className }: P) => svg(<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />, className);
+export const IconPhone = ({ className }: P) => svg(<><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" /><path d="M10.5 18.5h3" /></>, className);

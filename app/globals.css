@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Dark mode is the app's own choice (You > Appearance), not only the phone's: see lib/theme.ts. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /* "Warm storage" design tokens. Semantic names so dark mode only swaps values. */
 @theme {
   --color-bg: #f7f3eb;
@@ -58,42 +61,41 @@
   --shadow-lift: 0 2px 4px rgba(21, 33, 28, 0.05), 0 14px 28px -18px rgba(21, 33, 28, 0.28);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #0e1814;
-    --color-card: #16221d;
-    --color-sunk: #121d19;
-    --color-fg: #eef0ea;
-    --color-mute: #9aa69f;
-    --color-line: #26352e;
-    --color-ice: #1d2c25;
-    --color-go: #8cc7a5;
-    --color-on-go: #0d1f17;
-    --color-leaf: #8cc7a5;
-    --color-warn: #f08a68;
-    --color-check: #2f2712;
-    --color-check-line: #7d6420;
-    --color-brand: #0f241c;
-    --color-late: #f09a7c;
-    --color-late-bg: #3a1f16;
-    --color-soon: #e6c170;
-    --color-soon-bg: #33280f;
-    --color-ok: #8cc7a5;
-    --color-ok-bg: #17301f;
-    --color-plum: #d2b6e2;
-    --color-plum-bg: #2b2033;
-    --color-cream: #0e1814;
-    --color-forest: #d9e8dd;
-    --color-sage: #1c2c22;
-    --color-rose: #33232a;
-    --color-honey: #322a17;
-    --color-slate: #1c2832;
-    --color-terracotta: #352419;
-    --color-sun: #352a14;
-    --color-frost: #18282e;
-    --color-champagne: #33271b;
-    color-scheme: dark;
-  }
+/* data-theme is set before first paint from the saved choice, or from the phone when it is "Match phone". */
+:root[data-theme="dark"] {
+  --color-bg: #0e1814;
+  --color-card: #16221d;
+  --color-sunk: #121d19;
+  --color-fg: #eef0ea;
+  --color-mute: #9aa69f;
+  --color-line: #26352e;
+  --color-ice: #1d2c25;
+  --color-go: #8cc7a5;
+  --color-on-go: #0d1f17;
+  --color-leaf: #8cc7a5;
+  --color-warn: #f08a68;
+  --color-check: #2f2712;
+  --color-check-line: #7d6420;
+  --color-brand: #0f241c;
+  --color-late: #f09a7c;
+  --color-late-bg: #3a1f16;
+  --color-soon: #e6c170;
+  --color-soon-bg: #33280f;
+  --color-ok: #8cc7a5;
+  --color-ok-bg: #17301f;
+  --color-plum: #d2b6e2;
+  --color-plum-bg: #2b2033;
+  --color-cream: #0e1814;
+  --color-forest: #d9e8dd;
+  --color-sage: #1c2c22;
+  --color-rose: #33232a;
+  --color-honey: #322a17;
+  --color-slate: #1c2832;
+  --color-terracotta: #352419;
+  --color-sun: #352a14;
+  --color-frost: #18282e;
+  --color-champagne: #33271b;
+  color-scheme: dark;
 }
 
 /* In the base layer so utilities such as focus-visible:outline-none can override them. */

@@ -34,4 +34,5 @@ export const KEYS = {
   pushToken: "wit.pushToken",
   homeLayout: "wit.homeLayout",
   shopStore: "wit.shopStore",
+  theme: "wit.theme",
 } as const;

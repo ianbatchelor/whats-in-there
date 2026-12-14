@@ -2,7 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { NativeLinks } from "@/components/NativeLinks";
 import { NativePush } from "@/components/notify/NativePush";
+import { ThemeWatcher } from "@/components/ThemeWatcher";
 import { APP_STORE_ID, appStoreUrl } from "@/lib/config";
+import { THEME_BOOT_SCRIPT } from "@/lib/themeBoot";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["500", "600", "700", "800"], variable: "--font-jakarta" });
@@ -30,8 +32,13 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-GB" className={`${jakarta.variable} ${inter.variable} ${fraunces.variable}`}>
+    <html lang="en-GB" className={`${jakarta.variable} ${inter.variable} ${fraunces.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Light or dark before the first paint, from the choice saved in the app (You > Appearance). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body>
+        <ThemeWatcher />
         <NativeLinks />
         <NativePush />
         {children}
