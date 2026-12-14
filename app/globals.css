@@ -229,3 +229,13 @@ input[type="date"] {
 input[type="date"]::-webkit-date-and-time-value {
   text-align: left;
 }
+
+/* While a sheet is open, the page behind it stays still: swiping inside the sheet scrolls only the
+   sheet, and reaching its top or bottom doesn't hand the swipe on to the page underneath. */
+html:has(dialog[open]),
+html:has(dialog[open]) body {
+  overflow: hidden;
+}
+dialog {
+  overscroll-behavior: contain;
+}
