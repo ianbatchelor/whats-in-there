@@ -89,3 +89,12 @@ select tests.login(:molly);
 select tests.ok((select count(*) = 0 from public.lists where title = 'Picked jobs'), 'unpicked, Molly stops seeing it');
 select tests.login(:ian);
 select tests.ok((select count(*) = 1 from public.lists where title = 'Picked jobs'), 'and Ian sees it');
+
+-- Every day, week or month.
+select tests.login(:shel);
+insert into public.list_entries (list_id, text, repeat) select id, 'Feed the cat', 'daily' from public.lists where title = 'Family jobs';
+insert into public.list_entries (list_id, text, repeat) select id, 'Bins out', 'weekly' from public.lists where title = 'Family jobs';
+insert into public.list_entries (list_id, text, repeat) select id, 'Check the smoke alarms', 'monthly' from public.lists where title = 'Family jobs';
+select tests.ok((select count(*) = 3 from public.list_entries where repeat in ('daily', 'weekly', 'monthly')), 'jobs can come round every day, week or month');
+select tests.fails($$insert into public.list_entries (list_id, text, repeat) select id, 'Odd', 'hourly' from public.lists where title = 'Family jobs'$$,
+                   'check', 'but not every hour');

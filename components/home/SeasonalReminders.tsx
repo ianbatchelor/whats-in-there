@@ -10,7 +10,7 @@ import { formatDay, todayIso } from "@/lib/domain/dates";
 import { deviceTimeZone, doneKey, dueReminders, isSouthern, jobsBySeason, seasonName, type DueReminder } from "@/lib/domain/seasons";
 import { loadSeasonDone, loadSnoozes, markSeasonDone, snoozeReminder } from "@/lib/seasons";
 import { loadRepeatingJobs, setDone as setEntryDone } from "@/lib/ownLists";
-import { currentWindow, jobState, repeatLabel, repeatSeason } from "@/lib/domain/jobs";
+import { currentWindow, isOften, jobState, repeatLabel, repeatSeason } from "@/lib/domain/jobs";
 import type { ListEntry } from "@/lib/domain/ownLists";
 
 /** A repeating job from one of your lists ("Clear the gutters", every autumn, on Family jobs). */
@@ -57,7 +57,8 @@ export function useSeasonal(householdId: string | undefined, places: Place[] | n
     let live = true;
     loadRepeatingJobs()
       .catch(() => [] as ListJob[])
-      .then((j) => live && setListJobs(j));
+      // Every day, week or month jobs live on their lists; the Season page is for ones that come round with the year.
+      .then((j) => live && setListJobs(j.filter((x) => !isOften(x.repeat!))));
     return () => {
       live = false;
     };
@@ -88,7 +89,10 @@ export function useSeasonal(householdId: string | undefined, places: Place[] | n
 
   const year = jobsBySeason(typeList, southern);
   const ownYear: Record<string, ListJob[]> = { Spring: [], Summer: [], Autumn: [], Winter: [] };
-  for (const j of listJobs ?? []) ownYear[repeatSeason(j.repeat!, southern)]!.push(j);
+  for (const j of listJobs ?? []) {
+    const season = repeatSeason(j.repeat!, southern);
+    if (season) ownYear[season]!.push(j);
+  }
 
   function tickOwn(j: ListJob) {
     setHidden((h) => new Set(h).add(j.id));
