@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase/client";
+import { isRepeat, type Repeat } from "@/lib/domain/jobs";
 import type { ListEntry, ListKind, ListPerson, ListVisibility, OwnList } from "@/lib/domain/ownLists";
 
 const BASE_COLUMNS = "id, owner, household_id, title, kind, visibility, created_at";
@@ -6,7 +7,9 @@ const LIST_COLUMNS = `${BASE_COLUMNS}, category`;
 
 /** "No such column" (from Postgres, or PostgREST's schema cache): list pictures (20261127000001) aren't in the database yet. */
 const noColumn = (e: unknown) => ["42703", "PGRST204"].includes((e as { code?: string } | null)?.code ?? "");
-const ENTRY_COLUMNS = "id, list_id, text, note, added_by, added_at, done_at, done_by";
+const BASE_ENTRY_COLUMNS = "id, list_id, text, note, added_by, added_at, done_at, done_by";
+/** Repeating jobs and "I'll do it" (20261219000001); entries still load without them. */
+const ENTRY_COLUMNS = `${BASE_ENTRY_COLUMNS}, repeat, claimed_by`;
 
 function toList(r: Record<string, unknown>): OwnList {
   return {
@@ -31,6 +34,8 @@ function toEntry(r: Record<string, unknown>): ListEntry {
     addedAt: r.added_at as string,
     doneAt: (r.done_at as string | null) ?? null,
     doneBy: (r.done_by as string | null) ?? null,
+    repeat: isRepeat(r.repeat as string | null) ? (r.repeat as ListEntry["repeat"]) : null,
+    claimedBy: (r.claimed_by as string | null) ?? null,
   };
 }
 
@@ -55,9 +60,11 @@ export async function loadList(id: string): Promise<OwnList | null> {
 /** Entries on several lists at once, for the Lists tab. */
 export async function loadEntries(listIds: string[]): Promise<ListEntry[]> {
   if (listIds.length === 0) return [];
-  const { data, error } = await supabase().from("list_entries").select(ENTRY_COLUMNS).in("list_id", listIds).order("added_at");
+  const read = (cols: string) => supabase().from("list_entries").select(cols).in("list_id", listIds).order("added_at");
+  let { data, error } = await read(ENTRY_COLUMNS);
+  if (noColumn(error)) ({ data, error } = await read(BASE_ENTRY_COLUMNS));
   if (error) throw error;
-  return (data ?? []).map(toEntry);
+  return ((data ?? []) as unknown as Record<string, unknown>[]).map(toEntry);
 }
 
 export type ListSettings = {
@@ -104,9 +111,46 @@ export async function deleteList(id: string): Promise<void> {
   if (error) throw error;
 }
 
-export async function addEntry(listId: string, text: string, note: string | null = null, doneAt: string | null = null): Promise<void> {
-  const { error } = await supabase().from("list_entries").insert({ list_id: listId, text: text.trim(), note, done_at: doneAt });
+export async function addEntry(
+  listId: string,
+  text: string,
+  note: string | null = null,
+  doneAt: string | null = null,
+  repeat: Repeat | null = null,
+): Promise<void> {
+  const row: Record<string, unknown> = { list_id: listId, text: text.trim(), note, done_at: doneAt };
+  if (repeat) row.repeat = repeat;
+  const { error } = await supabase().from("list_entries").insert(row);
   if (error) throw error;
+}
+
+/** Repeating jobs on every list you can see, for the Season page. Empty until the database has them. */
+export async function loadRepeatingJobs(): Promise<(ListEntry & { listTitle: string })[]> {
+  const { data, error } = await supabase()
+    .from("list_entries")
+    .select(`${ENTRY_COLUMNS}, lists(title)`)
+    .not("repeat", "is", null)
+    .order("added_at");
+  if (noColumn(error)) return [];
+  if (error) throw error;
+  return ((data ?? []) as unknown as Record<string, unknown>[]).map((r) => {
+    const l = r.lists as { title?: string } | { title?: string }[] | null;
+    const title = (Array.isArray(l) ? l[0]?.title : l?.title) ?? "";
+    return { ...toEntry(r), listTitle: title };
+  });
+}
+
+/** "I'll do it" (your own id) or "Not me" (null). */
+export async function setClaim(id: string, userId: string | null): Promise<void> {
+  const { error } = await supabase().from("list_entries").update({ claimed_by: userId }).eq("id", id);
+  if (error) throw error;
+}
+
+/** Pick exactly who from home and family sees a group list. Returns how many are on it now. */
+export async function setListPeople(listId: string, userIds: string[]): Promise<number> {
+  const { data, error } = await supabase().rpc("set_list_people", { p_list: listId, p_users: userIds });
+  if (error) throw error;
+  return (data as number) ?? 0;
 }
 
 export async function setDone(id: string, done: boolean): Promise<void> {
@@ -117,8 +161,11 @@ export async function setDone(id: string, done: boolean): Promise<void> {
   if (error) throw error;
 }
 
-export async function updateEntry(id: string, text: string, note: string | null): Promise<void> {
-  const { error } = await supabase().from("list_entries").update({ text: text.trim(), note }).eq("id", id);
+/** Its words and note, and (for a job) when it comes round; undefined leaves that as it is. */
+export async function updateEntry(id: string, text: string, note: string | null, repeat?: Repeat | null): Promise<void> {
+  const row: Record<string, unknown> = { text: text.trim(), note };
+  if (repeat !== undefined) row.repeat = repeat;
+  const { error } = await supabase().from("list_entries").update(row).eq("id", id);
   if (error) throw error;
 }
 

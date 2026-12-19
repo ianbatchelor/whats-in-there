@@ -12,7 +12,10 @@ import { useHousehold } from "@/lib/hooks/useHousehold";
 import { useQueryParam } from "@/lib/hooks/useQueryParam";
 import { supabase } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/supabase/errors";
-import { addEntry, deleteList, loadEntries, loadList, loadPeople, removeEntries, setDone, updateEntry, updateList } from "@/lib/ownLists";
+import { addEntry, deleteList, loadEntries, loadList, loadPeople, removeEntries, setClaim, setDone, setListPeople, updateEntry, updateList } from "@/lib/ownLists";
+import { comesBack, jobState as stateOf, repeatLabel } from "@/lib/domain/jobs";
+import { deviceTimeZone, isSouthern } from "@/lib/domain/seasons";
+import { todayIso } from "@/lib/domain/dates";
 import { EntrySheet } from "@/components/lists/EntrySheet";
 import { GroupSheet } from "@/components/lists/GroupSheet";
 import { listCategory } from "@/lib/domain/listArt";
@@ -47,6 +50,8 @@ function MyList({ session }: { session: Session }) {
   const [toast, setToast] = useState<ToastData | null>(null);
   /** The thing being changed (its words or its note), if any. */
   const [editing, setEditing] = useState<ListEntry | null>(null);
+  const [today] = useState(() => todayIso());
+  const [southern] = useState(() => isSouthern(deviceTimeZone()));
   const say = (message: string, undo?: () => void) =>
     setToast((t) => ({
       id: (t?.id ?? 0) + 1,
@@ -131,7 +136,7 @@ function MyList({ session }: { session: Session }) {
   const remove = (entry: ListEntry) =>
     run(entry.id, async () => {
       await removeEntries([entry.id]);
-      say(`Took ${entry.text} off the list`, () => run(entry.id, () => addEntry(entry.listId, entry.text, entry.note, entry.doneAt)));
+      say(`Took ${entry.text} off the list`, () => run(entry.id, () => addEntry(entry.listId, entry.text, entry.note, entry.doneAt, entry.repeat ?? null)));
     });
 
   // A "To buy" list can send what's on it to the household's shopping list, where things get put away in places.
@@ -141,6 +146,13 @@ function MyList({ session }: { session: Session }) {
       let added = 0;
       for (const e of open) if (await addToList(current.householdId, { name: e.text })) added++;
       say(added === 0 ? "They're all on the shopping list already" : `Added ${added === 1 ? "1 thing" : `${added} things`} to the shopping list`);
+    });
+
+  // "I'll do it", or "Not me" to let it go again.
+  const claim = (entry: ListEntry, mine: boolean) =>
+    run(entry.id, async () => {
+      await setClaim(entry.id, mine ? session.user.id : null);
+      say(mine ? `You're doing: ${entry.text}` : `Nobody's on ${entry.text} now`);
     });
 
   const clearDone = (done: ListEntry[]) =>
@@ -174,7 +186,22 @@ function MyList({ session }: { session: Session }) {
     uid === session.user.id ? "you" : (uid && (groupName(uid) ?? names.get(uid) ?? (awayHousehold ? away?.names.get(uid) : undefined))) || null;
   const others = members.filter((m) => m.userId !== session.user.id && m.role !== "family").map((m) => m.displayName);
   const family = members.filter((m) => m.role === "family").map((m) => m.displayName);
-  const { open, done } = splitEntries(entries);
+  // "Pick people": everyone at home and in the family. A group list made only of them shows as picked.
+  const candidates = members.filter((m) => m.userId !== session.user.id).map((m) => ({ userId: m.userId, name: m.displayName }));
+  const candidateIds = new Set(candidates.map((c) => c.userId));
+  const joined = people.filter((p) => !p.isOwner);
+  const picked = isGroup && joined.length > 0 && joined.every((p) => candidateIds.has(p.userId)) ? joined.map((p) => p.userId) : undefined;
+  const { open, done, later } = splitEntries(entries, today, southern);
+  const jobs = list?.kind === "todo";
+  // Repeating jobs that were done this time round stay put when Clear tidies the list.
+  const clearable = done.filter((d) => !d.repeat);
+  const rowProps = (e: ListEntry) => ({
+    repeat: e.repeat ? `${repeatLabel(e.repeat)}${stateOf(e, today, southern) === "later" ? `, back ${comesBack(e.repeat, today, southern)}` : ""}` : null,
+    claimedBy: e.claimedBy ? who(e.claimedBy) : null,
+    canClaim: shared && jobs && stateOf(e, today, southern) === "open",
+    mineClaim: e.claimedBy === session.user.id,
+    onClaim: claim,
+  });
 
   if (list === null) {
     return (
@@ -277,11 +304,20 @@ function MyList({ session }: { session: Session }) {
       ) : (
         <>
           {open.length === 0 ? (
-            <EmptyNote Icon={IconCheck}>{done.length > 0 ? "All done. " : "Nothing on it yet. "}Type above to add something.</EmptyNote>
+            <EmptyNote Icon={IconCheck}>{done.length + later.length > 0 ? "All done for now. " : "Nothing on it yet. "}Type above to add something.</EmptyNote>
           ) : (
             <ul className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-card shadow-[var(--shadow-card)]">
               {open.map((e) => (
-                <Row key={e.id} entry={e} by={shared && e.addedBy !== session.user.id ? who(e.addedBy) : null} busy={busy === e.id} onTick={tick} onRemove={remove} onEdit={setEditing} />
+                <Row
+                  key={e.id}
+                  entry={e}
+                  by={shared && e.addedBy !== session.user.id ? who(e.addedBy) : null}
+                  busy={busy === e.id}
+                  onTick={tick}
+                  onRemove={remove}
+                  onEdit={setEditing}
+                  {...rowProps(e)}
+                />
               ))}
             </ul>
           )}
@@ -303,13 +339,15 @@ function MyList({ session }: { session: Session }) {
                 <SectionLabel id="done-h">
                   {info?.doneLabel ?? "Done"} <span className="font-semibold text-mute">· {done.length}</span>
                 </SectionLabel>
-                <button
-                  onClick={() => clearDone(done)}
-                  disabled={busy !== null}
-                  className="min-h-10 text-[14px] font-semibold text-mute hover:text-fg"
-                >
-                  Clear
-                </button>
+                {clearable.length > 0 ? (
+                  <button
+                    onClick={() => clearDone(clearable)}
+                    disabled={busy !== null}
+                    className="min-h-10 text-[14px] font-semibold text-mute hover:text-fg"
+                  >
+                    Clear
+                  </button>
+                ) : null}
               </div>
               <ul className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-card shadow-[var(--shadow-card)]">
                 {done.map((e) => (
@@ -322,7 +360,21 @@ function MyList({ session }: { session: Session }) {
                     onTick={tick}
                     onRemove={remove}
                     onEdit={setEditing}
+                    {...rowProps(e)}
                   />
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {later.length > 0 ? (
+            <section aria-labelledby="later-h" className="flex flex-col gap-2.5">
+              <SectionLabel id="later-h">
+                Later in the year <span className="font-semibold text-mute">· {later.length}</span>
+              </SectionLabel>
+              <ul className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-card opacity-80 shadow-[var(--shadow-card)]">
+                {later.map((e) => (
+                  <Row key={e.id} entry={e} by={null} waiting busy={busy === e.id} onTick={tick} onRemove={remove} onEdit={setEditing} {...rowProps(e)} canClaim={false} />
                 ))}
               </ul>
             </section>
@@ -334,9 +386,10 @@ function MyList({ session }: { session: Session }) {
         entry={editing}
         hint={picture?.id === "drinks" ? "Say how many, like 6 bottles of prosecco or 2 crates of beer." : undefined}
         onClose={() => setEditing(null)}
-        onSave={async (t, note) => {
+        jobs={jobs}
+        onSave={async (t, note, repeat) => {
           if (!editing) return;
-          await updateEntry(editing.id, t, note);
+          await updateEntry(editing.id, t, note, repeat);
           setEditing(null);
           refresh();
         }}
@@ -361,11 +414,16 @@ function MyList({ session }: { session: Session }) {
           others={others}
           family={family}
           list={list}
+          candidates={candidates}
+          picked={picked}
           onSave={async (s) => {
             await updateList(list.id, s);
+            if (s.people) await setListPeople(list.id, s.people);
             setSettings(false);
             say(
-              s.visibility === "me"
+              s.people
+                ? `Saved. Only you and the people you picked can see it.`
+                : s.visibility === "me"
                 ? "Saved. Only you can see it."
                 : s.visibility === "group"
                   ? "Saved. Now invite people with a link."
@@ -374,7 +432,7 @@ function MyList({ session }: { session: Session }) {
                     : `Saved. Shared with everyone in ${current?.name ?? "your household"}.`,
             );
             await refresh();
-            if (s.visibility === "group" && list.visibility !== "group") setGroup(true);
+            if (s.visibility === "group" && list.visibility !== "group" && !s.people) setGroup(true);
           }}
           onDelete={async () => {
             await deleteList(list.id);
@@ -392,37 +450,64 @@ function Row({
   by,
   doneLabel,
   busy,
+  waiting = false,
+  repeat = null,
+  claimedBy = null,
+  canClaim = false,
+  mineClaim = false,
   onTick,
   onRemove,
   onEdit,
+  onClaim,
 }: {
   entry: ListEntry;
   /** Who added it (or ticked it off), shown on shared lists. */
   by: string | null;
   doneLabel?: string;
   busy: boolean;
+  /** A repeating job waiting for its time to come round: it can't be ticked off yet. */
+  waiting?: boolean;
+  /** "Every autumn", for a job that comes round. */
+  repeat?: string | null;
+  /** Who said they'll do it ("you", "Daisy"). */
+  claimedBy?: string | null;
+  canClaim?: boolean;
+  mineClaim?: boolean;
   onTick: (entry: ListEntry, done: boolean) => void;
   onRemove: (entry: ListEntry) => void;
   onEdit: (entry: ListEntry) => void;
+  onClaim?: (entry: ListEntry, mine: boolean) => void;
 }) {
-  const done = !!entry.doneAt;
-  const caption = done ? (by ? `${doneLabel ?? "Done"} by ${by}` : null) : by ? `added by ${by}` : null;
+  const done = !!entry.doneAt && !waiting;
+  const caption = [
+    repeat,
+    claimedBy && !done ? (claimedBy === "you" ? "You're doing it" : `${claimedBy}'s doing it`) : null,
+    done ? (by ? `${doneLabel ?? "Done"} by ${by}` : null) : by ? `added by ${by}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <li className="flex items-center gap-3 border-b border-line py-2 pr-2 pl-3 last:border-b-0" aria-busy={busy || undefined}>
-      <button
-        onClick={() => onTick(entry, !done)}
-        disabled={busy}
-        aria-pressed={done}
-        aria-label={done ? `${entry.text}, done. Put it back on the list` : `Tick off ${entry.text}`}
-        className="grid size-11 shrink-0 place-items-center"
-      >
-        <span
-          className={`grid size-7 place-items-center rounded-lg border-2 transition ${done ? "border-go bg-go text-on-go" : "border-line text-transparent hover:border-leaf"}`}
-        >
-          <IconCheck className="size-4" />
+      {waiting ? (
+        <span className="grid size-11 shrink-0 place-items-center" aria-hidden="true">
+          <span className="grid size-7 place-items-center rounded-lg border-2 border-dashed border-line" />
         </span>
-      </button>
-      {/* Tap the words to change them or add a note. */}
+      ) : (
+        <button
+          onClick={() => onTick(entry, !done)}
+          disabled={busy}
+          aria-pressed={done}
+          aria-label={done ? `${entry.text}, done. Put it back on the list` : `Tick off ${entry.text}`}
+          className="grid size-11 shrink-0 place-items-center"
+        >
+          <span
+            className={`grid size-7 place-items-center rounded-lg border-2 transition ${done ? "border-go bg-go text-on-go" : "border-line text-transparent hover:border-leaf"}`}
+          >
+            <IconCheck className="size-4" />
+          </span>
+        </button>
+      )}
+      {/* Tap the words to change them, add a note or say when it comes round. */}
       <button
         onClick={() => onEdit(entry)}
         disabled={busy}
@@ -433,6 +518,15 @@ function Row({
         {entry.note ? <span className="text-[13.5px] text-mute">{entry.note}</span> : null}
         {caption ? <span className="text-[13px] text-mute">{caption}</span> : null}
       </button>
+      {canClaim && onClaim && (!claimedBy || mineClaim) ? (
+        <button
+          onClick={() => onClaim(entry, !mineClaim)}
+          disabled={busy}
+          className={`min-h-9 shrink-0 rounded-full px-3 text-[13px] font-bold whitespace-nowrap transition ${mineClaim ? "text-mute hover:bg-sunk hover:text-fg" : "bg-sage text-forest hover:brightness-95"}`}
+        >
+          {mineClaim ? "Not me" : "I'll do it"}
+        </button>
+      ) : null}
       <button
         onClick={() => onRemove(entry)}
         disabled={busy}

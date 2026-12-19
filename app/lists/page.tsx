@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Session } from "@supabase/supabase-js";
@@ -21,7 +21,7 @@ import type { StockItem } from "@/lib/domain/stock";
 import { Notice } from "@/components/ui/Notice";
 import { ListSettingsSheet } from "@/components/lists/ListSettingsSheet";
 import { ChristmasFeature, HouseholdCards, ListSection, ShoppingRow, type HouseholdCardData, type ListRowData } from "@/components/lists/ListsLayout";
-import { createList, loadEntries, loadLists, loadPeople } from "@/lib/ownLists";
+import { createList, setListPeople, loadEntries, loadLists, loadPeople } from "@/lib/ownLists";
 import { shortNames } from "@/lib/domain/access";
 import { daysToChristmas, isChristmasTime } from "@/lib/domain/christmas";
 import { listCaption, listsForTab, splitEntries, type ListEntry, type ListPerson, type OwnList } from "@/lib/domain/ownLists";
@@ -35,6 +35,14 @@ export default function ListsPage() {
 }
 
 const CHRISTMAS_START = { title: "Christmas dinner", kind: "buy" as const, visibility: "family" as const };
+
+/** Arriving from the Season page: a jobs list everyone at home sees, and family too if there are any. */
+const jobsStart = (withFamily: boolean) => ({
+  title: "Family jobs",
+  kind: "todo" as const,
+  visibility: withFamily ? ("family" as const) : ("household" as const),
+  category: "household",
+});
 
 const KIND_ICON = { todo: IconList, ideas: IconBulb, buy: IconBasket } as const;
 /** A small tint behind each kind of list, so they're easy to tell apart at a glance. */
@@ -57,7 +65,9 @@ function Lists({ session }: { session: Session }) {
   const [making, setMaking] = useState(false);
   // Arriving from the Christmas page: open a new list ready for the day.
   const asked = useQueryParam("new");
-  const start = asked === "christmas" ? CHRISTMAS_START : null;
+  const withFamily = members.some((m) => m.role === "family");
+  // Kept the same object between renders, so the sheet doesn't start again while someone types.
+  const start = useMemo(() => (asked === "christmas" ? CHRISTMAS_START : asked === "jobs" ? jobsStart(withFamily) : null), [asked, withFamily]);
   const [opened, setOpened] = useState(false);
   useEffect(() => {
     if (start && ready && !opened) {
@@ -283,8 +293,10 @@ function Lists({ session }: { session: Session }) {
             others={others}
             family={family}
             start={start}
+            candidates={members.filter((m) => m.userId !== session.user.id).map((m) => ({ userId: m.userId, name: m.displayName }))}
             onSave={async (s) => {
               const id = await createList(s);
+              if (s.people) await setListPeople(id, s.people);
               setMaking(false);
               router.push(`/my-list/?id=${id}`);
             }}
