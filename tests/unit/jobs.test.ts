@@ -98,3 +98,25 @@ describe("defaultJobsList", () => {
     expect(defaultJobsList([])).toBeNull();
   });
 });
+
+describe("every day, week or month", () => {
+  it("is always around, for today, this week or this month", () => {
+    expect(currentWindow("daily", "2026-12-19")).toEqual({ start: "2026-12-19", until: "2026-12-19" });
+    // 19 Dec 2026 is a Saturday: the week runs Monday 14th to Sunday 20th.
+    expect(currentWindow("weekly", "2026-12-19")).toEqual({ start: "2026-12-14", until: "2026-12-20" });
+    expect(currentWindow("weekly", "2026-12-14")).toEqual({ start: "2026-12-14", until: "2026-12-20" });
+    expect(currentWindow("monthly", "2026-12-19")).toEqual({ start: "2026-12-01", until: "2026-12-31" });
+    expect(nextStart("weekly", "2026-12-19")).toBe("2026-12-21");
+    expect(nextStart("monthly", "2026-12-19")).toBe("2027-01-01");
+    expect(repeatSeason("weekly")).toBeNull();
+    expect(repeatLabel("daily")).toBe("Every day");
+  });
+
+  it("comes back the next day, week or month after it's done", () => {
+    const done = (doneAt: string) => ({ repeat: "weekly" as const, doneAt });
+    expect(jobState(done("2026-12-15T10:00:00Z"), "2026-12-19")).toBe("done");
+    expect(jobState(done("2026-12-15T10:00:00Z"), "2026-12-21")).toBe("open");
+    expect(jobState({ repeat: "daily", doneAt: "2026-12-18T10:00:00Z" }, "2026-12-19")).toBe("open");
+    expect(jobState({ repeat: "daily", doneAt: null }, "2026-12-19")).toBe("open");
+  });
+});

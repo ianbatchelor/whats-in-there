@@ -7,7 +7,12 @@
 import { todayIso } from "./dates";
 import type { SeasonName } from "./seasons";
 
-export type Repeat = "spring" | "summer" | "autumn" | "winter" | `m${number}`;
+export type Repeat = "daily" | "weekly" | "monthly" | "spring" | "summer" | "autumn" | "winter" | `m${number}`;
+
+/** Every day, week or month: these never wait for a season, they just come back the next day, week or month. */
+const OFTEN = ["daily", "weekly", "monthly"] as const;
+type Often = (typeof OFTEN)[number];
+export const isOften = (r: Repeat): r is Often => (OFTEN as readonly string[]).includes(r);
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 /** The month each season starts in, in the northern hemisphere. Winter runs over New Year. */
@@ -15,6 +20,9 @@ const SEASON_START: Record<"spring" | "summer" | "autumn" | "winter", number> = 
 
 export const REPEAT_CHOICES: { value: Repeat | ""; label: string }[] = [
   { value: "", label: "Just once" },
+  { value: "daily", label: "Every day" },
+  { value: "weekly", label: "Every week" },
+  { value: "monthly", label: "Every month" },
   { value: "spring", label: "Every spring" },
   { value: "summer", label: "Every summer" },
   { value: "autumn", label: "Every autumn" },
@@ -23,7 +31,7 @@ export const REPEAT_CHOICES: { value: Repeat | ""; label: string }[] = [
 ];
 
 export function isRepeat(v: string | null | undefined): v is Repeat {
-  return !!v && /^(spring|summer|autumn|winter|m([1-9]|1[0-2]))$/.test(v);
+  return !!v && /^(daily|weekly|monthly|spring|summer|autumn|winter|m([1-9]|1[0-2]))$/.test(v);
 }
 
 /** "Every autumn", "Every March". */
@@ -33,6 +41,22 @@ export function repeatLabel(r: Repeat): string {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const lastDay = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+const dayOf = (today: string) => new Date(`${today}T00:00:00Z`);
+const plusDays = (d: Date, n: number) => new Date(d.getTime() + n * 86400000);
+
+/** Today, this week (Monday to Sunday) or this month. */
+function oftenWindow(r: Often, today: string): JobWindow {
+  const d = dayOf(today);
+  if (r === "daily") return { start: today, until: today };
+  if (r === "weekly") {
+    const monday = plusDays(d, -((d.getUTCDay() + 6) % 7));
+    return { start: iso(monday), until: iso(plusDays(monday, 6)) };
+  }
+  const [y, m] = today.split("-").map(Number) as [number, number];
+  return { start: `${y}-${pad(m)}-01`, until: `${y}-${pad(m)}-${pad(lastDay(y, m))}` };
+}
 
 /** First month and how many months a repeat lasts, where you are. Seasons swap in the south; months don't. */
 function span(r: Repeat, southern: boolean): { from: number; months: number } {
@@ -45,6 +69,7 @@ export type JobWindow = { start: string; until: string };
 
 /** This time round, if it's around today: when it started and its last day, as yyyy-mm-dd. */
 export function currentWindow(r: Repeat, today: string = todayIso(), southern = false): JobWindow | null {
+  if (isOften(r)) return oftenWindow(r, today);
   const [y, m] = today.split("-").map(Number) as [number, number];
   const { from, months } = span(r, southern);
   // How many months into the window today is, counting round the year.
@@ -59,6 +84,7 @@ export function currentWindow(r: Repeat, today: string = todayIso(), southern = 
 
 /** When it next comes round, as yyyy-mm-dd: the start of the next window after today. */
 export function nextStart(r: Repeat, today: string = todayIso(), southern = false): string {
+  if (isOften(r)) return iso(plusDays(dayOf(oftenWindow(r, today).until), 1));
   const [y, m] = today.split("-").map(Number) as [number, number];
   const { from } = span(r, southern);
   const year = from > m ? y : y + 1;
@@ -81,11 +107,13 @@ export function jobState(e: { repeat?: Repeat | null; doneAt: string | null }, t
   if (!e.repeat) return e.doneAt ? "done" : "open";
   const w = currentWindow(e.repeat, today, southern);
   if (!w) return "later";
-  return e.doneAt && e.doneAt.slice(0, 10) >= w.start ? "done" : "open";
+  // The day it was done where you are, so a job ticked late in the evening counts for that day.
+  return e.doneAt && todayIso(new Date(e.doneAt)) >= w.start ? "done" : "open";
 }
 
-/** Which season's card a repeating job belongs on, as people there would say it. */
-export function repeatSeason(r: Repeat, southern = false): SeasonName {
+/** Which season's card a repeating job belongs on, as people there would say it. Daily, weekly and monthly jobs have none. */
+export function repeatSeason(r: Repeat, southern = false): SeasonName | null {
+  if (isOften(r)) return null;
   if (!r.startsWith("m")) return (r.charAt(0).toUpperCase() + r.slice(1)) as SeasonName;
   const m = (Number(r.slice(1)) - 1 + (southern ? 6 : 0)) % 12;
   return (["Winter", "Winter", "Spring", "Spring", "Spring", "Summer", "Summer", "Summer", "Autumn", "Autumn", "Autumn", "Winter"] as const)[m]!;

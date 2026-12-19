@@ -105,6 +105,7 @@ export function AddJobSheet({
       <form onSubmit={save} className="flex flex-col gap-4">
         <Field label="Job" value={text} onChange={(e) => setText(e.target.value)} maxLength={200} placeholder="Clear the gutters" autoFocus required />
         <RepeatPicker
+          seasonal
           value={repeat}
           onChange={setRepeat}
           hint="Each year it shows up here in its season, for everyone who sees the list, and comes back after it's ticked off."
