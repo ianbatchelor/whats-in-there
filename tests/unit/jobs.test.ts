@@ -3,6 +3,36 @@ import { comesBack, currentWindow, isRepeat, jobState, nextStart, repeatLabel, r
 import { splitEntries, type ListEntry } from "@/lib/domain/ownLists";
 import { defaultJobsList } from "@/components/home/AddJobSheet";
 
+describe("jobs every day, week or month", () => {
+  it("knows the words", () => {
+    expect(isRepeat("daily")).toBe(true);
+    expect(isRepeat("weekly")).toBe(true);
+    expect(isRepeat("monthly")).toBe(true);
+    expect(repeatLabel("weekly")).toBe("Every week");
+  });
+
+  it("finds today, this week (Monday to Sunday) and this month", () => {
+    expect(currentWindow("daily", "2026-12-19")).toEqual({ start: "2026-12-19", until: "2026-12-19" });
+    // 19 December 2026 is a Saturday.
+    expect(currentWindow("weekly", "2026-12-19")).toEqual({ start: "2026-12-14", until: "2026-12-20" });
+    expect(currentWindow("weekly", "2026-12-14")).toEqual({ start: "2026-12-14", until: "2026-12-20" });
+    expect(currentWindow("weekly", "2026-12-31")).toEqual({ start: "2026-12-28", until: "2027-01-03" });
+    expect(currentWindow("monthly", "2028-02-10")).toEqual({ start: "2028-02-01", until: "2028-02-29" });
+    expect(nextStart("daily", "2026-12-31")).toBe("2027-01-01");
+    expect(nextStart("weekly", "2026-12-19")).toBe("2026-12-21");
+    expect(nextStart("monthly", "2026-12-19")).toBe("2027-01-01");
+  });
+
+  it("comes back open the next day, week or month, and never waits", () => {
+    expect(jobState({ repeat: "daily", doneAt: "2026-12-19" }, "2026-12-19")).toBe("done");
+    expect(jobState({ repeat: "daily", doneAt: "2026-12-18" }, "2026-12-19")).toBe("open");
+    expect(jobState({ repeat: "weekly", doneAt: "2026-12-14" }, "2026-12-20")).toBe("done");
+    expect(jobState({ repeat: "weekly", doneAt: "2026-12-13" }, "2026-12-14")).toBe("open");
+    expect(jobState({ repeat: "monthly", doneAt: "2026-11-30" }, "2026-12-01")).toBe("open");
+    expect(jobState({ repeat: "monthly", doneAt: null }, "2026-12-01")).toBe("open");
+  });
+});
+
 describe("when a job comes round", () => {
   it("knows seasons and months", () => {
     expect(isRepeat("autumn")).toBe(true);

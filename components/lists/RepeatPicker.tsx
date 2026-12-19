@@ -3,7 +3,7 @@
 import { useId } from "react";
 import { REPEAT_CHOICES, type Repeat } from "@/lib/domain/jobs";
 
-/** "Just once", "Every autumn", "Every March": when a job comes round. */
+/** "Just once", "Every week", "Every autumn", "Every March": when a job comes round. */
 export function RepeatPicker({ value, onChange, hint }: { value: Repeat | null; onChange: (r: Repeat | null) => void; hint?: string }) {
   const id = useId();
   return (
@@ -24,7 +24,7 @@ export function RepeatPicker({ value, onChange, hint }: { value: Repeat | null; 
         ))}
       </select>
       <p className="text-sm text-mute">
-        {hint ?? "A job that comes round each year shows up again in its season after it's ticked off, here and on the Season page."}
+        {hint ?? "A repeating job comes back by itself after it's ticked off: the next day, week or month, or in its season each year."}
       </p>
     </div>
   );

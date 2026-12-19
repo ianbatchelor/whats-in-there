@@ -25,6 +25,9 @@ insert into public.list_entries (list_id, text, repeat) select id, 'Clear the gu
 insert into public.list_entries (list_id, text) select id, 'Fix the gate' from public.lists where title = 'Family jobs';
 select tests.fails($$insert into public.list_entries (list_id, text, repeat) select id, 'Odd', 'm13' from public.lists where title = 'Family jobs'$$,
                    'check', 'only seasons and months 1-12 repeat');
+insert into public.list_entries (list_id, text, repeat) select id, 'Empty the dishwasher', 'daily' from public.lists where title = 'Family jobs';
+select tests.ok((select repeat = 'daily' from public.list_entries where text = 'Empty the dishwasher'), 'a job can come round every day');
+delete from public.list_entries where text = 'Empty the dishwasher';
 
 -- Molly (family, own home) sees it and says she'll do it.
 select tests.login(:molly);
