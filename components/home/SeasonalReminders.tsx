@@ -4,11 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Place } from "@/lib/household";
 import type { ToastData } from "@/components/ui/Toast";
-import { IconCheck, IconX } from "@/components/ui/icons";
+import { IconCheck, IconList, IconX } from "@/components/ui/icons";
 import { placeType } from "@/components/home/placeTypes";
 import { formatDay, todayIso } from "@/lib/domain/dates";
 import { deviceTimeZone, doneKey, dueReminders, isSouthern, jobsBySeason, seasonName, type DueReminder } from "@/lib/domain/seasons";
 import { loadSeasonDone, loadSnoozes, markSeasonDone, snoozeReminder } from "@/lib/seasons";
+import { loadRepeatingJobs, setDone as setEntryDone } from "@/lib/ownLists";
+import { currentWindow, jobState, repeatLabel, repeatSeason } from "@/lib/domain/jobs";
+import type { ListEntry } from "@/lib/domain/ownLists";
+
+/** A repeating job from one of your lists ("Clear the gutters", every autumn, on Family jobs). */
+export type ListJob = ListEntry & { listTitle: string };
 
 /** How long the Undo on "Done" lasts before it's saved for everyone at home. */
 const UNDO_MS = 7000;
@@ -24,6 +30,8 @@ export function useSeasonal(householdId: string | undefined, places: Place[] | n
   const [done, setDone] = useState<Set<string> | null>(null);
   const [snoozed, setSnoozed] = useState<Record<string, string>>({});
   const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const [listJobs, setListJobs] = useState<ListJob[] | null>(null);
+  const [jobsVersion, setJobsVersion] = useState(0);
   const toastId = useRef(0);
   const pending = useRef(new Map<string, { timer: ReturnType<typeof setTimeout>; save: () => void }>());
 
@@ -44,6 +52,17 @@ export function useSeasonal(householdId: string | undefined, places: Place[] | n
     };
   }, [householdId, types, today, southern, periods]);
 
+  // Repeating jobs from the lists you can see: everyone's own, on top of the built-in ones.
+  useEffect(() => {
+    let live = true;
+    loadRepeatingJobs()
+      .catch(() => [] as ListJob[])
+      .then((j) => live && setListJobs(j));
+    return () => {
+      live = false;
+    };
+  }, [jobsVersion]);
+
   // Leaving the page saves any tick that was still waiting out its Undo.
   useEffect(() => {
     const waiting = pending.current;
@@ -56,7 +75,50 @@ export function useSeasonal(householdId: string | undefined, places: Place[] | n
     };
   }, []);
 
-  const shown = done ? due.filter((r) => !done.has(doneKey(r)) && !hidden.has(doneKey(r)) && !snoozed[doneKey(r)]) : null;
+  const shownBuiltIn = done ? due.filter((r) => !done.has(doneKey(r)) && !hidden.has(doneKey(r)) && !snoozed[doneKey(r)]) : null;
+  const ownDue = listJobs ? listJobs.filter((j) => jobState(j, today, southern) === "open" && !hidden.has(j.id)) : null;
+  // Built-in and your own together, ending soonest first, for the cards' titles and counts.
+  const shown: SeasonJob[] | null =
+    shownBuiltIn && ownDue
+      ? [
+          ...shownBuiltIn.map((r) => ({ key: doneKey(r), title: r.title, until: r.until, builtIn: r })),
+          ...ownDue.map((j) => ({ key: j.id, title: j.text, until: currentWindow(j.repeat!, today, southern)!.until, own: j })),
+        ].sort((a, b) => a.until.localeCompare(b.until))
+      : null;
+
+  const year = jobsBySeason(typeList, southern);
+  const ownYear: Record<string, ListJob[]> = { Spring: [], Summer: [], Autumn: [], Winter: [] };
+  for (const j of listJobs ?? []) ownYear[repeatSeason(j.repeat!, southern)]!.push(j);
+
+  function tickOwn(j: ListJob) {
+    setHidden((h) => new Set(h).add(j.id));
+    setEntryDone(j.id, true)
+      .catch(() => {
+        setHidden((h) => {
+          const next = new Set(h);
+          next.delete(j.id);
+          return next;
+        });
+      })
+      .finally(() => setJobsVersion((v) => v + 1));
+    onToast?.({
+      id: ++toastId.current,
+      message: `Done: ${j.text}`,
+      actionLabel: "Undo",
+      onAction: () => {
+        setEntryDone(j.id, false)
+          .catch(() => {})
+          .finally(() => {
+            setHidden((h) => {
+              const next = new Set(h);
+              next.delete(j.id);
+              return next;
+            });
+            setJobsVersion((v) => v + 1);
+          });
+      },
+    });
+  }
 
   function tick(r: DueReminder) {
     if (!householdId) return;
@@ -91,14 +153,26 @@ export function useSeasonal(householdId: string | undefined, places: Place[] | n
     onToast?.({ id: ++toastId.current, message: "Hidden for a week" });
   }
 
-  return { shown, season: seasonName(today, southern), year: jobsBySeason(typeList, southern), tick, notNow };
+  return {
+    shown,
+    season: seasonName(today, southern),
+    year,
+    ownYear,
+    tick,
+    tickOwn,
+    notNow,
+    /** After adding a job: load your own jobs again. */
+    reload: () => setJobsVersion((v) => v + 1),
+  };
 }
+
+export type SeasonJob = { key: string; title: string; until: string; builtIn?: DueReminder; own?: ListJob };
 
 export type Seasonal = ReturnType<typeof useSeasonal>;
 
-/** The jobs themselves, each with a tick, a link to its place and a "not now". */
+/** The jobs themselves, each with a tick and a link to its place or list; built-in ones have a "not now". */
 export function SeasonalList({ seasonal, places }: { seasonal: Seasonal; places: Place[] }) {
-  const { shown, tick, notNow } = seasonal;
+  const { shown, tick, tickOwn, notNow } = seasonal;
   if (!shown || shown.length === 0) return null;
 
   // The first place of the right kind, preferring one with things in it.
@@ -109,11 +183,35 @@ export function SeasonalList({ seasonal, places }: { seasonal: Seasonal; places:
 
   return (
     <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card">
-      {shown.map((r) => {
+      {shown.map((job) => {
+        if (job.own) {
+          const j = job.own;
+          return (
+            <li key={job.key} className="flex items-start gap-1 py-2 pr-3 pl-1.5">
+              <button onClick={() => tickOwn(j)} aria-label={`Done: ${j.text}`} className="group grid size-11 shrink-0 place-items-center rounded-xl">
+                <span className="grid size-6 place-items-center rounded-full border-2 border-line text-transparent transition group-hover:border-ok group-hover:text-ok">
+                  <IconCheck className="size-3.5" />
+                </span>
+              </button>
+              <Link href={`/my-list/?id=${j.listId}`} className="min-w-0 flex-1 py-1.5">
+                <span className="block font-display text-[15.5px] leading-snug font-bold">{j.text}</span>
+                {j.note ? <span className="mt-0.5 block text-[14px] leading-snug text-mute">{j.note}</span> : null}
+                <span className="mt-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-leaf">
+                  <IconList className="size-4 shrink-0" />
+                  <span className="truncate">{j.listTitle}</span>
+                  <span className="shrink-0 font-normal text-mute">
+                    · {repeatLabel(j.repeat!).toLowerCase()}, until {formatDay(job.until, { year: false })}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          );
+        }
+        const r = job.builtIn!;
         const place = placeFor(r);
         const Icon = placeType(place?.type ?? r.types[0]!).Icon;
         return (
-          <li key={r.id} className="flex items-start gap-1 py-2 pr-1 pl-1.5">
+          <li key={job.key} className="flex items-start gap-1 py-2 pr-1 pl-1.5">
             <button onClick={() => tick(r)} aria-label={`Done: ${r.title}`} className="group grid size-11 shrink-0 place-items-center rounded-xl">
               <span className="grid size-6 place-items-center rounded-full border-2 border-line text-transparent transition group-hover:border-ok group-hover:text-ok">
                 <IconCheck className="size-3.5" />

@@ -1,4 +1,5 @@
 /** Your own lists: any number of lists a person makes, each with its own say over who can see it. */
+import { jobState, type Repeat } from "./jobs";
 
 export type ListKind = "todo" | "ideas" | "buy";
 /** "family": everyone at home plus family with homes of their own (presents-only members). */
@@ -25,6 +26,10 @@ export type ListEntry = {
   addedAt: string;
   doneAt: string | null;
   doneBy: string | null;
+  /** A job that comes round every season or month (null: just once). */
+  repeat?: Repeat | null;
+  /** Who said "I'll do it", if anyone. */
+  claimedBy?: string | null;
 };
 
 export const KINDS: {
@@ -55,14 +60,24 @@ export const KINDS: {
 
 export const kindInfo = (kind: ListKind) => KINDS.find((k) => k.kind === kind) ?? KINDS[0]!;
 
-/** Still to do first, oldest first, so the list reads in the order things were added; then what's done, latest first. */
-export function splitEntries(entries: ListEntry[]): {
+/**
+ * Still to do first, oldest first, so the list reads in the order things were added; then what's done,
+ * latest first; then repeating jobs waiting for their time to come round, soonest first.
+ */
+export function splitEntries(
+  entries: ListEntry[],
+  today?: string,
+  southern = false,
+): {
   open: ListEntry[];
   done: ListEntry[];
+  later: ListEntry[];
 } {
-  const open = entries.filter((e) => !e.doneAt).sort((a, b) => a.addedAt.localeCompare(b.addedAt));
-  const done = entries.filter((e) => e.doneAt).sort((a, b) => (b.doneAt ?? "").localeCompare(a.doneAt ?? ""));
-  return { open, done };
+  const state = new Map(entries.map((e) => [e.id, jobState(e, today, southern)]));
+  const open = entries.filter((e) => state.get(e.id) === "open").sort((a, b) => a.addedAt.localeCompare(b.addedAt));
+  const done = entries.filter((e) => state.get(e.id) === "done").sort((a, b) => (b.doneAt ?? "").localeCompare(a.doneAt ?? ""));
+  const later = entries.filter((e) => state.get(e.id) === "later");
+  return { open, done, later };
 }
 
 /**

@@ -9,7 +9,8 @@ import { SeasonalList, useSeasonal } from "@/components/home/SeasonalReminders";
 import { useHousehold } from "@/lib/hooks/useHousehold";
 import { Notice } from "@/components/ui/Notice";
 import { Toast, type ToastData } from "@/components/ui/Toast";
-import { IconCheck } from "@/components/ui/icons";
+import { IconCheck, IconPlus } from "@/components/ui/icons";
+import { AddJobSheet } from "@/components/home/AddJobSheet";
 import { SectionLabel } from "@/components/AppShell";
 import { ListArt } from "@/components/lists/ListArt";
 import { SEASONS, seasonArt } from "@/lib/domain/listArt";
@@ -19,7 +20,8 @@ export default function SeasonPage() {
 }
 
 function Season({ session }: { session: Session }) {
-  const { current, places, error } = useHousehold(session);
+  const { current, places, members, error } = useHousehold(session);
+  const [adding, setAdding] = useState(false);
   const [toast, setToast] = useState<ToastData | null>(null);
   const seasonal = useSeasonal(current?.householdId, places, setToast);
 
@@ -29,7 +31,7 @@ function Season({ session }: { session: Session }) {
         title={`${seasonal.season} jobs`}
         back={{ href: "/lists/", label: "Lists" }}
         art={seasonArt(seasonal.season).art}
-        sub="Jobs that come round each year, for the places you have. Tick one off and it's gone for everyone at home until next time."
+        sub="Jobs that come round each year: ones for the places you have, and your own. Tick one off and it's gone for everyone until next time."
       />
       {error ? <Notice>{error}</Notice> : null}
       {!current || !places || !seasonal.shown ? (
@@ -44,13 +46,21 @@ function Season({ session }: { session: Session }) {
           All done for now. The next ones will appear here when their time comes.
         </p>
       )}
+      {current ? (
+        <button
+          onClick={() => setAdding(true)}
+          className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border-[1.5px] border-dashed border-line font-display text-[15px] font-bold text-leaf transition hover:bg-sunk/50"
+        >
+          <IconPlus className="size-[18px]" /> Add a job
+        </button>
+      ) : null}
       {current && places ? (
         <section aria-labelledby="year-h" className="flex flex-col gap-2.5">
           <SectionLabel id="year-h">Through the year</SectionLabel>
           {/* Every season's jobs stay here to look at, whatever the time of year. */}
           <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-2.5">
             {SEASONS.map((s) => {
-              const jobs = seasonal.year[s];
+              const jobs = [...seasonal.year[s].map((j) => j.title), ...(seasonal.ownYear[s] ?? []).map((j) => j.text)];
               const now = s === seasonal.season;
               return (
                 <li key={s} className={`relative flex min-h-[92px] flex-col gap-1 rounded-[var(--radius-card)] p-3.5 pr-16 ${seasonArt(s).tint}`}>
@@ -60,13 +70,27 @@ function Season({ session }: { session: Session }) {
                     {now ? <span className="ml-2 rounded-full bg-card/70 px-2 py-0.5 align-[1px] text-[11.5px] font-bold text-forest">Now</span> : null}
                   </h3>
                   <p className="text-[13.5px] leading-snug text-fg/75">
-                    {jobs.length === 0 ? "Nothing for your places" : jobs.map((j) => j.title).join(" · ")}
+                    {jobs.length === 0 ? "Nothing yet" : jobs.join(" · ")}
                   </p>
                 </li>
               );
             })}
           </ul>
         </section>
+      ) : null}
+      {current ? (
+        <AddJobSheet
+          open={adding}
+          onClose={() => setAdding(false)}
+          season={seasonal.season}
+          householdId={current.householdId}
+          withFamily={members.some((m) => m.role === "family")}
+          onAdded={(title) => {
+            setAdding(false);
+            seasonal.reload();
+            setToast({ id: Date.now(), message: `Added to ${title}` });
+          }}
+        />
       ) : null}
       <Toast toast={toast} onDone={() => setToast(null)} />
     </AppShell>
