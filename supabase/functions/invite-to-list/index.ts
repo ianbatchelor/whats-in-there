@@ -16,7 +16,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 const SITE = "https://seewhatsinhere.com";
 const FROM = "See What's in Here <hello@seewhatsinhere.com>";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const KNOWN = new Set(["not_found", "bad_email", "own_list", "too_many_invites", "not_signed_in"]);
+const KNOWN = new Set(["not_found", "bad_email", "own_list", "too_many_invites", "not_signed_in", "account_needed"]);
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
