@@ -208,7 +208,9 @@ function Place({ me }: { me: string }) {
   const sections = useMemo(() => {
     if (!place || !items || isUseUpPlace(place.type) || filter.trim() || category || reading) return null;
     const cats = items.map((i) => categoryLabel(i.category) ?? "").filter(Boolean);
-    if (new Set(cats).size < 2) return null;
+    const kinds = new Set(cats).size;
+    // Headings only pay for themselves once each has a few things under it; a small shelf stays one grid.
+    if (kinds < 2 || (items.length <= 20 && items.length / kinds < 3)) return null;
     return groupByCategory(items, (i) => ({ name: i.productName, detail: i.brand ?? "", category: categoryLabel(i.category) ?? "Other" }), looksLikeBooks(cats));
   }, [place, items, filter, category, reading]);
 
@@ -477,8 +479,9 @@ function Place({ me }: { me: string }) {
               <IconPeople className="size-[18px]" /> Share these books with a Book Club <IconChevronRight className="size-4" />
             </Link>
           ) : null}
-          {readingCounts.length > 0 ? (
-            <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filter by reading">
+          {/* Reading and kind of book (or coat, or box) share one row of chips, so the things come up sooner. */}
+          {readingCounts.length > 0 || (categories.length > 1 && !isWineRack) ? (
+            <div className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filter">
               {readingCounts.map((r) => {
                 const on = reading === r.value;
                 return (
@@ -494,25 +497,26 @@ function Place({ me }: { me: string }) {
                   </button>
                 );
               })}
-            </div>
-          ) : null}
-          {categories.length > 1 && !isWineRack ? (
-            <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filter by category">
-              {[null, ...categories].map((c) => {
-                const on = category === c;
-                return (
-                  <button
-                    key={c ?? "all"}
-                    onClick={() => setCategory(c)}
-                    aria-pressed={on}
-                    className={`min-h-9 shrink-0 rounded-full px-3.5 text-[13px] font-semibold transition ${
-                      on ? "bg-go text-on-go" : "bg-sunk text-fg/80 hover:text-fg"
-                    }`}
-                  >
-                    {c ?? "All"} <span className={on ? "opacity-80" : "text-mute"}>{c ? catCount(c) : count}</span>
-                  </button>
-                );
-              })}
+              {readingCounts.length > 0 && categories.length > 1 && !isWineRack ? <span className="mx-1 h-6 w-px shrink-0 bg-line" aria-hidden="true" /> : null}
+              {categories.length > 1 && !isWineRack ? (
+                <>
+                  {[null, ...categories].map((c) => {
+                    const on = category === c;
+                    return (
+                      <button
+                        key={c ?? "all"}
+                        onClick={() => setCategory(c)}
+                        aria-pressed={on}
+                        className={`min-h-9 shrink-0 rounded-full px-3.5 text-[13px] font-semibold transition ${
+                          on ? "bg-go text-on-go" : "bg-sunk text-fg/80 hover:text-fg"
+                        }`}
+                      >
+                        {c ?? "All"} <span className={on ? "opacity-80" : "text-mute"}>{c ? catCount(c) : count}</span>
+                      </button>
+                    );
+                  })}
+                </>
+              ) : null}
             </div>
           ) : null}
         </div>
