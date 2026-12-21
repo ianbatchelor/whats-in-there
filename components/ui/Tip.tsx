@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { KEYS, readLocal, writeLocal } from "@/lib/storage";
+import { todayIso } from "@/lib/domain/dates";
+import { mayShowTip, readTipDay } from "@/lib/domain/tips";
 import { IconBulb, IconX } from "./icons";
 
 function dismissed(): string[] {
@@ -15,15 +17,19 @@ function dismissed(): string[] {
 
 /**
  * A small tip on the screen where it helps, shown until it's closed. Each tip is closed once, on
- * this device, so the help is there when it's new and gone once it's known.
+ * this device, so the help is there when it's new and gone once it's known. Only one tip a day:
+ * a new person isn't met by a yellow box on every screen.
  */
 export function Tip({ id, children, once = false }: { id: string; children: React.ReactNode; /** Shown on one visit only, closed or not. */ once?: boolean }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
-    const seen = dismissed().includes(id);
+    const today = todayIso();
+    const ok = mayShowTip(id, dismissed(), readTipDay(readLocal(KEYS.tipDay)), today);
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setShow(!seen);
-    if (!seen && once) writeLocal(KEYS.tips, JSON.stringify([...dismissed(), id]));
+    setShow(ok);
+    if (!ok) return;
+    writeLocal(KEYS.tipDay, JSON.stringify({ day: today, id }));
+    if (once) writeLocal(KEYS.tips, JSON.stringify([...dismissed(), id]));
   }, [id, once]);
   if (!show) return null;
   return (

@@ -250,7 +250,8 @@ export function ItemRow({
           <ItemTile name={item.productName} category={item.category} imagePath={item.imagePath} book={bookOf(item, placeType)} />
         )}
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-semibold">
+          {/* Long names ("Châteauneuf-du-Pape 2019") wrap to a second line rather than losing their end. */}
+          <span className="line-clamp-2 text-[15px] leading-snug font-semibold break-words">
             <Highlight text={title} match={highlight} />
           </span>
           {/* When a badge leaves too little room, the detail drops to its own line rather than being cut to a letter. */}

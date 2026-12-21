@@ -272,7 +272,37 @@ function Household({ session }: { session: Session }) {
         <Button variant="ghost" onClick={() => router.push("/welcome/")} className="w-full">
           Set up my own household
         </Button>
-        <NotificationsLink />
+        {/* Help sits with the settings, below the people: Home has its own "?" for it. */}
+      <div className="flex flex-col gap-2">
+        <Link
+          href="/help/"
+          className="flex min-h-12 items-center gap-3 rounded-2xl border border-line bg-card px-4 text-[14.5px] transition hover:bg-sunk/50"
+        >
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-sunk font-display text-[14px] font-bold text-leaf" aria-hidden="true">
+            ?
+          </span>
+          <span className="min-w-0 flex-1">
+            <b className="font-semibold">Help</b>
+            <span className="text-mute"> · how everything works, and how to reach us</span>
+          </span>
+          <IconChevronRight className="size-4 shrink-0 text-mute/70" />
+        </Link>
+        <Link
+          href="/how-it-works/"
+          className="flex min-h-12 items-center gap-3 rounded-2xl border border-line bg-card px-4 text-[14.5px] transition hover:bg-sunk/50"
+        >
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-sage text-forest" aria-hidden="true">
+            <IconPlay className="size-3.5 translate-x-px" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <b className="font-semibold">How it works</b>
+            <span className="text-mute"> · a one-minute video</span>
+          </span>
+          <IconChevronRight className="size-4 shrink-0 text-mute/70" />
+        </Link>
+      </div>
+
+      <NotificationsLink />
         <AppearanceChoice session={session} />
         <div className="flex flex-col gap-8 border-t border-line pt-6">
           {trial ? null : (
@@ -338,32 +368,6 @@ function Household({ session }: { session: Session }) {
 
       {error ? <Notice>{error}</Notice> : null}
 
-      <Link
-        href="/help/"
-        className="flex min-h-12 items-center gap-3 rounded-2xl border border-line bg-card px-4 text-[14.5px] transition hover:bg-sunk/50"
-      >
-        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-sunk font-display text-[14px] font-bold text-leaf" aria-hidden="true">
-          ?
-        </span>
-        <span className="min-w-0 flex-1">
-          <b className="font-semibold">Help</b>
-          <span className="text-mute"> · how everything works, and how to reach us</span>
-        </span>
-        <IconChevronRight className="size-4 shrink-0 text-mute/70" />
-      </Link>
-      <Link
-        href="/how-it-works/"
-        className="-mt-2 flex min-h-12 items-center gap-3 rounded-2xl border border-line bg-card px-4 text-[14.5px] transition hover:bg-sunk/50"
-      >
-        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-sage text-forest" aria-hidden="true">
-          <IconPlay className="size-3.5 translate-x-px" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <b className="font-semibold">How it works</b>
-          <span className="text-mute"> · a one-minute video</span>
-        </span>
-        <IconChevronRight className="size-4 shrink-0 text-mute/70" />
-      </Link>
 
       <section aria-labelledby="people-h" className="flex flex-col gap-2.5">
         <SectionLabel id="people-h">At home · sees everything</SectionLabel>
