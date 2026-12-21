@@ -157,7 +157,6 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
   const late = [...lateIn.values()].reduce((a, b) => a + b, 0);
   const sumOver = (m: Map<string, number>, ids: { id: string }[]) => ids.reduce((n, p) => n + (m.get(p.id) ?? 0), 0);
   // Tiles on Home: place groups, places shared with you, and "Add a place".
-  const tileCount = (groups?.length ?? 0) + sharedShown.length + 1;
   const keptIn = (i: StockItem) => {
     const type = placeById.get(i.locationId)?.type;
     return !!type && isKeepPlace(type);
@@ -220,14 +219,60 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
     </>
   );
 
+  // What needs using up comes before the places whenever there is any, so it's on the first screen.
+  const urgentFirst = attention.length > 0;
+  const today = (
+    <>
+        {places && places.length > 0 && total === 0 ? (
+          <FirstThingsTip />
+        ) : places && places.length > 0 ? (
+          <section aria-labelledby="today-h" className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-card shadow-[var(--shadow-card)]">
+            <div className="flex items-baseline justify-between gap-3 px-4 pt-3.5 pb-1">
+              <h2 id="today-h" className="font-serif text-[1.2rem] leading-tight font-semibold tracking-[-0.01em] text-forest">
+                {attention.length > 0 ? "Use soon" : "Today"}
+              </h2>
+              {attention.length > 0 ? (
+                <span className="truncate text-[13px] text-mute">
+                  {late > 0 ? <span className="font-semibold text-late">{late} past {late === 1 ? "its" : "their"} date</span> : null}
+                  {late > 0 && attention.length > late ? " · " : null}
+                  {attention.length > late ? `${attention.length - late} to use soon` : null}
+                </span>
+              ) : null}
+            </div>
+            {attention.length > 0 ? (
+              <>
+                <ul className="divide-y divide-line">{shownAttention.map(row)}</ul>
+                {attention.length > 2 ? (
+                  <button onClick={() => setShowAll((v) => !v)} className="min-h-11 w-full border-t border-line px-4 text-left text-[14px] font-semibold text-leaf">
+                    {showAll ? "Show fewer" : `Show all ${attention.length}`}
+                  </button>
+                ) : null}
+              </>
+            ) : (
+              <p className="flex items-center gap-2.5 px-4 pt-1 pb-3.5 text-[14.5px] text-mute">
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ok-bg text-ok" aria-hidden="true">
+                  <IconCheck className="size-3.5" />
+                </span>
+                Nothing needs using up in the next two weeks.
+              </p>
+            )}
+            <Reminders lent={lent} longLent={longLent} seasonal={seasonal} />
+          </section>
+        ) : null}
+    </>
+  );
+
   return (
     <AppShell wide roomy rail={rail}>
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[13.5px] text-mute">
-              {current.name} · {new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}
-              {isChristmasRun() ? <IconStar className="ml-1.5 inline-block size-3.5 -translate-y-px text-[#c98a14]" /> : null}
+              {current.name} ·{" "}
+              <span className="whitespace-nowrap">
+                {new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}
+                {isChristmasRun() ? <IconStar className="ml-1.5 inline-block size-3.5 -translate-y-px text-[#c98a14]" /> : null}
+              </span>
             </p>
             <h1 className="font-serif text-[1.65rem] leading-[1.1] font-semibold tracking-[-0.015em] text-forest sm:text-[2.3rem]">
               {greeting()}
@@ -278,6 +323,20 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
 
       {error ? <Notice>{error}</Notice> : null}
 
+      {places && places.length > 0 ? (
+        <BasketCard
+          householdId={current.householdId}
+          places={places.map((p) => ({ id: p.id, name: p.name }))}
+          version={version}
+          onDone={(message) => {
+            refresh();
+            announce(message, null);
+          }}
+        />
+      ) : null}
+
+      {urgentFirst ? today : null}
+
       <section className="flex flex-col gap-3" aria-labelledby="places-h">
         <h2 id="places-h" className="sr-only">
           Places
@@ -314,7 +373,7 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
         {groups === null ? (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4" aria-busy="true">
             {[0, 1, 2, 3].map((i) => (
-              <li key={i} className="aspect-[4/5] animate-pulse rounded-[20px] bg-sunk sm:aspect-[5/4]" />
+              <li key={i} className="aspect-[4/3] animate-pulse rounded-[20px] bg-sunk sm:aspect-[5/4]" />
             ))}
           </ul>
         ) : places!.length === 0 ? (
@@ -326,14 +385,8 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
             onInterests={(interests) => saveLayout({ ...layout, interests })}
           />
         ) : (
-          <ul
-            className={
-              tileCount > 4
-                ? // A row you swipe through on phones, so everything else on Home is still near the top; the next tile peeks in.
-                  "-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 [&>li]:w-[44%] [&>li]:shrink-0 [&>li]:snap-start sm:[&>li]:w-auto"
-                : "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4"
-            }
-          >
+          // Every place in a grid, phones included: a sideways row hid most of them behind a swipe.
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
             {groups.map((g, i) => (
               <GroupCard
                 key={g.type}
@@ -360,54 +413,8 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
         ) : null}
       </section>
 
-      {places && places.length > 0 ? (
-        <BasketCard
-          householdId={current.householdId}
-          placeIds={new Set(places.map((p) => p.id))}
-          version={version}
-          onDone={(message) => {
-            refresh();
-            announce(message, null);
-          }}
-        />
-      ) : null}
 
-      {places && places.length > 0 && total === 0 ? (
-        <FirstThingsTip />
-      ) : places && places.length > 0 ? (
-        <section aria-labelledby="today-h" className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-card shadow-[var(--shadow-card)]">
-          <div className="flex items-baseline justify-between gap-3 px-4 pt-3.5 pb-1">
-            <h2 id="today-h" className="font-serif text-[1.2rem] leading-tight font-semibold tracking-[-0.01em] text-forest">
-              {attention.length > 0 ? "Use soon" : "Today"}
-            </h2>
-            {attention.length > 0 ? (
-              <span className="truncate text-[13px] text-mute">
-                {late > 0 ? <span className="font-semibold text-late">{late} past {late === 1 ? "its" : "their"} date</span> : null}
-                {late > 0 && attention.length > late ? " · " : null}
-                {attention.length > late ? `${attention.length - late} to use soon` : null}
-              </span>
-            ) : null}
-          </div>
-          {attention.length > 0 ? (
-            <>
-              <ul className="divide-y divide-line">{shownAttention.map(row)}</ul>
-              {attention.length > 2 ? (
-                <button onClick={() => setShowAll((v) => !v)} className="min-h-11 w-full border-t border-line px-4 text-left text-[14px] font-semibold text-leaf">
-                  {showAll ? "Show fewer" : `Show all ${attention.length}`}
-                </button>
-              ) : null}
-            </>
-          ) : (
-            <p className="flex items-center gap-2.5 px-4 pt-1 pb-3.5 text-[14.5px] text-mute">
-              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ok-bg text-ok" aria-hidden="true">
-                <IconCheck className="size-3.5" />
-              </span>
-              Nothing needs using up in the next two weeks.
-            </p>
-          )}
-          <Reminders lent={lent} longLent={longLent} seasonal={seasonal} />
-        </section>
-      ) : null}
+      {!urgentFirst ? today : null}
 
       {places && places.length > 0 && isChristmasRun() ? <ChristmasCard householdId={current.householdId} members={members} me={session.user.id} version={version} /> : null}
 

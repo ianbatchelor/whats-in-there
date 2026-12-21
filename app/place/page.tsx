@@ -650,6 +650,8 @@ function Place({ me }: { me: string }) {
           </button>
         </div>
       ) : items ? (
+        // Edit and share sit at the end of the page where people look for them; removing is in the ··· menu,
+        // away from the + button.
         <div className="mt-2 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 border-t border-line pt-4 text-[15px] font-semibold">
           {place.parentId ? null : (
             <button onClick={() => setSharing(true)} className="flex min-h-11 items-center gap-1.5 text-leaf">
@@ -658,9 +660,6 @@ function Place({ me }: { me: string }) {
           )}
           <button onClick={() => setEditing("edit")} className="flex min-h-11 items-center gap-1.5 text-leaf">
             <IconPencil className="size-4" /> Edit {place.parentId ? "this box" : "this place"}
-          </button>
-          <button onClick={() => setEditing("remove")} className="min-h-11 text-warn">
-            Remove {place.parentId ? "this box" : "this place"}…
           </button>
         </div>
       ) : null}
