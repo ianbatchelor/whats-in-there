@@ -226,7 +226,10 @@ export function ItemRow({
   const wine = isWine(item, placeType);
   const title = itemTitle(item, placeType);
   const back = !!onReturn && !!item.lentTo;
-  const quick = !back && !keep && onTakeOne && isCounted(item.unit) && qty >= 1;
+  // Counted things lose one with a tap. Things kept by weight or volume (500 g, 2 L) get the same button,
+  // which opens the sheet to say how much was used, so every row works the same way.
+  const quick = !back && !keep && onTakeOne && (isCounted(item.unit) ? qty >= 1 : qty > 0);
+  const measured = !isCounted(item.unit);
   // "1 item" under a single thing says nothing; packs and portions still show, since "1 pack" is news.
   const showQty = wine || !(qty === 1 && (item.unit === "item" || (keep && isCounted(item.unit))));
   const unitWord = wine ? "bottle" : formatQuantity(1, item.unit).replace(/^[\d.]+ /, "");
@@ -247,7 +250,8 @@ export function ItemRow({
           <ItemTile name={item.productName} category={item.category} imagePath={item.imagePath} book={bookOf(item, placeType)} />
         )}
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-semibold">
+          {/* Long names ("Châteauneuf-du-Pape 2019") wrap to a second line rather than losing their end. */}
+          <span className="line-clamp-2 text-[15px] leading-snug font-semibold break-words">
             <Highlight text={title} match={highlight} />
           </span>
           {/* When a badge leaves too little room, the detail drops to its own line rather than being cut to a letter. */}
@@ -294,10 +298,10 @@ export function ItemRow({
         </button>
       ) : quick ? (
         <button
-          onClick={() => onTakeOne(item)}
+          onClick={() => (measured ? onOpen(item) : onTakeOne(item))}
           disabled={taking}
-          aria-label={`Take out 1 ${unitWord} of ${item.productName}`}
-          title="Take one out"
+          aria-label={measured ? `Use some of ${item.productName}` : `Take out 1 ${unitWord} of ${item.productName}`}
+          title={measured ? "Use some" : "Take one out"}
           className="mr-2 grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-card text-fg transition hover:bg-sunk active:scale-95 disabled:opacity-40"
         >
           <IconMinus className="size-4" />

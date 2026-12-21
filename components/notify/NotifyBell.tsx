@@ -92,15 +92,18 @@ export function NotifyBell({
         }}
         aria-haspopup="dialog"
         aria-label={tone === "onPhoto" ? `Notifications: ${label}` : undefined}
-        title={tone === "onPhoto" ? label : undefined}
-        className={tone === "onPhoto" ? `relative grid size-11 place-items-center rounded-full bg-[#fffdf8]/92 shadow-[var(--shadow-card)] backdrop-blur transition hover:bg-[#fffdf8] ${on ? "text-leaf" : "text-[#17242a]"}` : `inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 font-display text-[13.5px] font-bold transition active:scale-[0.98] ${look}`}
+        className={
+          tone === "onPhoto"
+            ? // Written out, not a bare (crossed-out) bell, which read as "broken" on a photo.
+              `inline-flex h-11 items-center gap-1.5 rounded-full bg-[#fffdf8]/92 px-3.5 text-[14px] font-semibold shadow-[var(--shadow-card)] backdrop-blur transition hover:bg-[#fffdf8] ${on ? "text-leaf" : "text-[#17242a]"}`
+            : `inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 font-display text-[13.5px] font-bold transition active:scale-[0.98] ${look}`
+        }
       >
         {tone === "onPhoto" ? (
-          on ? (
-            <IconBell className="size-5" />
-          ) : (
-            <IconBellOff className="size-5" />
-          )
+          <>
+            <IconBell className="size-[18px]" />
+            <span aria-hidden="true">{on ? "On" : "Notify me"}</span>
+          </>
         ) : (
           <>
             {on ? <IconBell className="size-[17px]" /> : <IconBellOff className="size-[17px]" />}

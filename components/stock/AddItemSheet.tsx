@@ -52,6 +52,7 @@ export function AddItemSheet({
   onAdded,
   places,
   onPickPlace,
+  suggestPlace,
   onMany,
   fieldType,
   ref,
@@ -63,6 +64,9 @@ export function AddItemSheet({
   /** When given, the sheet shows these so the place can be chosen or changed after scanning. */
   places?: SheetPlace[];
   onPickPlace?: (place: SheetPlace) => void;
+  /** Where a thing with this name usually goes (its place id), so milk lands in the fridge even if the
+   * last thing added went in the freezer. Only followed until a place is picked by hand. */
+  suggestPlace?: (name: string) => string | null;
   /** When given, offers to add a whole shelf or rail from one photo instead. */
   onMany?: () => void;
   /** The kind of place that decides the details asked for, when it isn't the place's own (a shelf inside a bookshelf). */
@@ -76,6 +80,8 @@ export function AddItemSheet({
   const [wine, setWine] = useState<WineDraft>(EMPTY_WINE);
   const [guessed, setGuessed] = useState(false);
   const [name, setName] = useState("");
+  const [chosePlace, setChosePlace] = useState(false);
+  const [movedTo, setMovedTo] = useState<string | null>(null);
   const [draft, setDraft] = useState<ItemDraft>(freshDraft);
   const [more, setMore] = useState(false);
   const isBook = fields.kind === "book";
@@ -127,8 +133,24 @@ export function AddItemSheet({
     });
   }
 
+  // Follows the name to where the same thing was kept before, until someone picks a place themselves.
+  useEffect(() => {
+    if (!open || chosePlace || !suggestPlace || !places || !onPickPlace || name.trim().length < 3) return;
+    const t = setTimeout(() => {
+      const id = suggestPlace(name);
+      const p = id ? places.find((x) => x.id === id) : undefined;
+      if (p && p.id !== place.id) {
+        onPickPlace(p);
+        setMovedTo(p.name);
+      }
+    }, 350);
+    return () => clearTimeout(t);
+  }, [open, name, chosePlace, suggestPlace, places, onPickPlace, place.id]);
+
   function reset() {
     setName("");
+    setChosePlace(false);
+    setMovedTo(null);
     setDraft(freshDraft());
     setMore(false);
     setBook({});
@@ -288,7 +310,11 @@ export function AddItemSheet({
                   key={p.id}
                   role="radio"
                   aria-checked={p.id === place.id}
-                  onClick={() => onPickPlace(p)}
+                  onClick={() => {
+                    setChosePlace(true);
+                    setMovedTo(null);
+                    onPickPlace(p);
+                  }}
                   className={`min-h-10 shrink-0 rounded-full border px-3.5 text-sm font-semibold ${
                     p.id === place.id ? "border-fg bg-fg text-bg" : "border-line bg-card text-fg"
                   }`}
@@ -297,6 +323,7 @@ export function AddItemSheet({
                 </button>
               ))}
             </div>
+            {movedTo && movedTo === place.name ? <p className="mt-1 text-[13px] text-mute">{movedTo}, where you kept it last time.</p> : null}
           </fieldset>
         ) : null}
 

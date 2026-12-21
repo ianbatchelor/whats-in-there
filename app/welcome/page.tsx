@@ -17,6 +17,7 @@ import { Field } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { IconChevronLeft } from "@/components/ui/icons";
+import { looksLikeEmailName, suggestedHouseholdName, tidyEmailName } from "@/lib/domain/names";
 
 export default function WelcomePage() {
   return <AuthGate>{(session) => <Welcome session={session} />}</AuthGate>;
@@ -25,7 +26,9 @@ export default function WelcomePage() {
 function Welcome({ session }: { session: Session }) {
   const router = useRouter();
   const [name, setName] = useState("");
-  const [household, setHousehold] = useState("");
+  /** Null until typed in: until then it follows the name ("Nina's home"). */
+  const [household, setHousehold] = useState<string | null>(null);
+  const householdName = household ?? suggestedHouseholdName(name);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Someone who joined a friend's group list has lists before they have a home.
@@ -46,7 +49,12 @@ function Welcome({ session }: { session: Session }) {
       .select("display_name")
       .eq("user_id", session.user.id)
       .maybeSingle()
-      .then(({ data }) => data && !isTrial(session) && setName((n) => n || (data.display_name as string)));
+      .then(({ data }) => {
+        if (!data || isTrial(session)) return;
+        const saved = data.display_name as string;
+        // Until they choose one, the name is the start of their email: "nina" becomes "Nina".
+        setName((n) => n || (looksLikeEmailName(saved, session.user.email) ? tidyEmailName(saved) : saved));
+      });
     loadMemberships(session.user.id)
       .then((m) => setFamily(familiesOf(m)[0]?.name ?? null))
       .catch(() => {});
@@ -73,7 +81,7 @@ function Welcome({ session }: { session: Session }) {
       setBusy(false);
       return setError(friendlyError(pErr));
     }
-    const { data, error: hErr } = await sb.rpc("create_household", { p_name: household.trim() || "Our House" });
+    const { data, error: hErr } = await sb.rpc("create_household", { p_name: householdName.trim() || "Our home" });
     setBusy(false);
     if (hErr) return setError(friendlyError(hErr));
     rememberHousehold(data as string);
@@ -101,8 +109,7 @@ function Welcome({ session }: { session: Session }) {
         />
         <Field
           label="Household name"
-          placeholder="Our House"
-          value={household}
+          value={householdName}
           onChange={(e) => setHousehold(e.target.value)}
           maxLength={80}
           hint="Everyone you invite sees this name."

@@ -13,3 +13,17 @@ describe("names", () => {
     expect(whoHave(2)).toBe("who have");
   });
 });
+
+import { suggestedHouseholdName, tidyEmailName } from "@/lib/domain/names";
+
+describe("first-run names", () => {
+  it("turns the start of an email into a name", () => {
+    expect(tidyEmailName("nina")).toBe("Nina");
+    expect(tidyEmailName("ian.batchelor")).toBe("Ian Batchelor");
+    expect(tidyEmailName("sam1987")).toBe("Sam");
+  });
+  it("suggests a household name", () => {
+    expect(suggestedHouseholdName("Nina Patel")).toBe("Nina's home");
+    expect(suggestedHouseholdName("  ")).toBe("Our home");
+  });
+});

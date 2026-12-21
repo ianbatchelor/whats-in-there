@@ -39,3 +39,13 @@ export function haveLine(h: HaveAlready): string {
   const where = h.places.length === 0 ? "" : h.places.length === 1 ? ` in ${h.places[0]}` : ` in ${h.places[0]} and ${h.places.length - 1} more ${h.places.length === 2 ? "place" : "places"}`;
   return `You have ${h.count}${where}`;
 }
+
+/**
+ * Where a bought thing probably goes: the place it was last kept ("Chopped tomatoes" -> Pantry), so
+ * putting the shopping away is one tap. `kept` is newest first; only places in `allowed` count.
+ */
+export function guessPlace(name: string, kept: { name: string; locationId: string }[], allowed: Set<string>): string | null {
+  const exact = kept.find((k) => allowed.has(k.locationId) && k.name.trim().toLowerCase() === name.trim().toLowerCase());
+  if (exact) return exact.locationId;
+  return kept.find((k) => allowed.has(k.locationId) && sameThing(name, k.name))?.locationId ?? null;
+}

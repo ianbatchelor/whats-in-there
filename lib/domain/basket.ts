@@ -8,6 +8,6 @@ export function basketLine(bought: number, ready: number): { title: string; butt
   return {
     title: `${things(bought)} bought`,
     button: ready === bought ? (bought === 1 ? "Put it away" : "Put them away") : `Put ${ready} away`,
-    choose: unplaced === 1 ? "Choose where 1 thing goes on the shopping list" : `Choose where ${unplaced} things go on the shopping list`,
+    choose: unplaced === 1 ? "Pick a place for 1 thing" : `Pick a place for ${unplaced} things`,
   };
 }

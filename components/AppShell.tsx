@@ -88,7 +88,7 @@ export function AppShell({
       </aside>
 
       <main
-        className={`mx-auto flex w-full flex-col ${roomy ? "gap-7 sm:gap-8" : "gap-6"} px-4 pt-[max(16px,env(safe-area-inset-top))] pb-[calc(96px+env(safe-area-inset-bottom))] sm:px-6 lg:px-10 lg:pt-10 lg:pb-16 ${
+        className={`mx-auto flex w-full min-w-0 flex-col ${roomy ? "gap-7 sm:gap-8" : "gap-6"} px-4 pt-[max(16px,env(safe-area-inset-top))] pb-[calc(96px+env(safe-area-inset-bottom))] sm:px-6 lg:px-10 lg:pt-10 lg:pb-16 ${
           wide ? "max-w-6xl" : "max-w-3xl"
         }`}
       >

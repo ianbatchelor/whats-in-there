@@ -68,7 +68,7 @@ function Tile({
 function BigTile({ href, type, imagePath, title, sub, late, soon, index, shared }: { href: string; type: LocationType; imagePath?: string | null; title: string; sub: string; late: number; soon: number; index: number; shared?: string[] }) {
   return (
     <li className="rise" style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}>
-      <Link href={href} className="group lift relative block aspect-[4/5] overflow-hidden rounded-[20px] bg-sunk shadow-[var(--shadow-card)] sm:aspect-[5/4]">
+      <Link href={href} className="group lift relative block aspect-[4/3] overflow-hidden rounded-[20px] bg-sunk shadow-[var(--shadow-card)] sm:aspect-[5/4]">
         <PlacePhoto type={type} imagePath={imagePath} className="transition duration-700 ease-out group-hover:scale-[1.04]" eager={index < 6} />
         <span className="absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-black/75 via-black/30 to-transparent" aria-hidden="true" />
         {late > 0 || soon > 0 ? <UrgencyBadge late={late} soon={soon} wine={type === "wine"} short /> : null}
@@ -81,7 +81,7 @@ function BigTile({ href, type, imagePath, title, sub, late, soon, index, shared 
             </span>
           ) : null}
           <span className="min-w-0">
-            <span className="block truncate font-display text-[18px] leading-tight font-bold tracking-[-0.01em] drop-shadow-sm">{title}</span>
+            <span className="line-clamp-2 font-display text-[16.5px] leading-tight font-bold tracking-[-0.01em] break-words drop-shadow-sm sm:text-[18px]">{title}</span>
             <span className="block truncate text-[13px] text-white/85">{sub}</span>
           </span>
         </span>
@@ -199,7 +199,7 @@ export function AddPlaceTile({ onClick, label = "Add a place", big = false }: { 
       <li>
         <button
           onClick={onClick}
-          className="flex aspect-[4/5] w-full flex-col items-center justify-center gap-2 rounded-[20px] border-[1.5px] border-dashed border-line text-leaf transition hover:border-leaf/50 hover:bg-sunk sm:aspect-[5/4]"
+          className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-[20px] border-[1.5px] border-dashed border-line text-leaf transition hover:border-leaf/50 hover:bg-sunk sm:aspect-[5/4]"
         >
           <IconPlus className="size-6" />
           <span className="text-[15px] font-semibold">{label}</span>

@@ -2,7 +2,7 @@
 
 import { fieldPlaceType } from "@/lib/domain/itemFields";
 import type { Place } from "@/lib/household";
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { AuthGate } from "@/components/AuthGate";
 import { AppShell } from "@/components/AppShell";
@@ -12,7 +12,8 @@ import { useQueryParam } from "@/lib/hooks/useQueryParam";
 import { countThings, nestedOrder } from "@/lib/domain/places";
 import type { StockItem } from "@/lib/domain/stock";
 import { KEYS, readLocal, writeLocal } from "@/lib/storage";
-import { loadItems } from "@/lib/stock";
+import { loadItems, loadKeptPlaces } from "@/lib/stock";
+import { guessPlace } from "@/lib/domain/haveAlready";
 import { Notice } from "@/components/ui/Notice";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
@@ -53,6 +54,9 @@ function Add({ session }: { session: Session }) {
   const { current, places, placeById, error, refresh } = useHousehold(session);
   const from = useQueryParam("place");
   const [picked, setPicked] = useState<string | null>(null);
+  /** Picked with "Change", rather than guessed from the thing's name. */
+  const [byHand, setByHand] = useState(false);
+  const [kept, setKept] = useState<{ name: string; locationId: string }[]>([]);
   const [open, setOpen] = useState<Open>(null);
   const [existing, setExisting] = useState<StockItem[]>([]);
   const sheet = useRef<AddItemHandle>(null);
@@ -65,6 +69,12 @@ function Add({ session }: { session: Session }) {
     const wanted = picked ?? from ?? readLocal(KEYS.lastPlace);
     return places.find((p) => p.id === wanted) ?? places[0]!;
   }, [places, picked, from]);
+
+  useEffect(() => {
+    if (!from) loadKeptPlaces().then(setKept).catch(() => {});
+  }, [from]);
+  const placeIds = useMemo(() => new Set((places ?? []).map((p) => p.id)), [places]);
+  const suggest = useCallback((name: string) => guessPlace(name, kept, placeIds), [kept, placeIds]);
 
   function scan() {
     setOpen("item");
@@ -165,6 +175,7 @@ function Add({ session }: { session: Session }) {
                 <button
                   onClick={() => {
                     setPicked(p.id);
+                    setByHand(true);
                     setOpen(null);
                   }}
                   aria-pressed={target?.id === p.id}
@@ -199,6 +210,7 @@ function Add({ session }: { session: Session }) {
           place={{ ...target, householdId: current.householdId }}
           places={places ?? undefined}
           onPickPlace={(p) => setPicked(p.id)}
+          suggestPlace={from || byHand ? undefined : suggest}
           onMany={many}
           fieldType={fieldPlaceType(target.id, placeById)}
           onAdded={(item, movementId) => {

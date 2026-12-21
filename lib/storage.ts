@@ -31,6 +31,7 @@ export const KEYS = {
   kindHint: "wit.kindHint",
   lastList: "wit.lastList",
   tips: "wit.tips",
+  tipDay: "wit.tipDay",
   pushToken: "wit.pushToken",
   homeLayout: "wit.homeLayout",
   shopStore: "wit.shopStore",

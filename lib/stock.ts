@@ -133,6 +133,13 @@ export async function loadStockLines(): Promise<{ name: string; quantity: number
   return (data ?? []).map((r) => ({ name: r.product_name as string, quantity: Number(r.quantity), unit: r.unit as string, locationId: r.location_id as string }));
 }
 
+/** Every thing's name and place, newest first, including ones used up: where each kind of thing is usually kept. */
+export async function loadKeptPlaces(): Promise<{ name: string; locationId: string }[]> {
+  const { data, error } = await supabase().from("stock_items").select("product_name, location_id").order("added_at", { ascending: false }).limit(3000);
+  if (error) throw error;
+  return (data ?? []).map((r) => ({ name: r.product_name as string, locationId: r.location_id as string }));
+}
+
 export type NewItem = {
   locationId: string;
   productName: string;

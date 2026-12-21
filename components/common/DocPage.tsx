@@ -8,11 +8,11 @@ export function DocPage({ title, updated, children }: { title: string; updated?:
   return (
     <div className="min-h-dvh bg-bg">
       <header className="mx-auto flex max-w-2xl items-center justify-between gap-4 px-5 pt-[max(18px,env(safe-area-inset-top))] pb-4">
+        <BackLink />
         <Link href="/" className="flex items-center gap-2.5">
           <BrandMark size={30} />
           <Wordmark className="text-[1.02rem]" />
         </Link>
-        <BackLink />
       </header>
       <main className="mx-auto max-w-2xl px-5 pb-12">
         <h1 className="mt-4 font-serif text-[2.1rem] leading-[1.05] font-semibold tracking-[-0.015em] text-forest">{title}</h1>
