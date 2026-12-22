@@ -24,7 +24,8 @@ export const KEYS = {
   searches: "wit.searches",
   accountDeleted: "wit.accountDeleted",
   aiConsent: "wit.aiConsent",
-  covers: "wit.covers",
+  // ".en": covers looked up before English editions were preferred are looked up again.
+  covers: "wit.covers.en",
   placeView: "wit.placeView",
   seasonDone: "wit.seasonDone",
   seasonSnooze: "wit.seasonSnooze",

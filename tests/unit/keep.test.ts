@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isKeepPlace, isUseUpPlace, sectionOf } from "@/lib/domain/places";
-import { bookQuery, isBook } from "@/lib/domain/covers";
+import { bookQuery, englishCoverId, isBook } from "@/lib/domain/covers";
 import { activitySentence } from "@/lib/domain/activity";
 import { tookOutMessage } from "@/components/stock/useQuickTake";
 import type { StockItem } from "@/lib/domain/stock";
@@ -31,6 +31,14 @@ describe("book covers", () => {
     expect(bookQuery("Good Omens", "Terry Pratchett and Neil Gaiman").author).toBe("Terry Pratchett");
     expect(bookQuery("Big Book", "Ann Lee and others").author).toBe("Ann Lee");
     expect(bookQuery("Atlas", null)).toEqual({ key: "atlas|", title: "Atlas", author: null });
+  });
+  it("prefers an English edition's cover", () => {
+    expect(englishCoverId({ cover_i: 1, editions: { docs: [{ cover_i: 2, language: ["eng"] }] } })).toBe(2);
+    expect(englishCoverId({ cover_i: 1, editions: { docs: [{ cover_i: 2, language: ["fre"] }] } })).toBe(1);
+    expect(englishCoverId({ cover_i: 1, editions: { docs: [{ language: ["eng"] }] } })).toBe(1);
+    expect(englishCoverId({ cover_i: 1, editions: { docs: [{ cover_i: 3 }] } })).toBe(3);
+    expect(englishCoverId({ editions: { docs: [] } })).toBe(null);
+    expect(englishCoverId(undefined)).toBe(null);
   });
 });
 
