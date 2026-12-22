@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isKeepPlace, isUseUpPlace, sectionOf } from "@/lib/domain/places";
-import { bookQuery, englishCoverId, isBook } from "@/lib/domain/covers";
+import { anyCoverId, bookQuery, englishCoverId, englishEditionCover, isBook, workKey } from "@/lib/domain/covers";
 import { activitySentence } from "@/lib/domain/activity";
 import { tookOutMessage } from "@/components/stock/useQuickTake";
 import type { StockItem } from "@/lib/domain/stock";
@@ -34,11 +34,26 @@ describe("book covers", () => {
   });
   it("prefers an English edition's cover", () => {
     expect(englishCoverId({ cover_i: 1, editions: { docs: [{ cover_i: 2, language: ["eng"] }] } })).toBe(2);
-    expect(englishCoverId({ cover_i: 1, editions: { docs: [{ cover_i: 2, language: ["fre"] }] } })).toBe(1);
-    expect(englishCoverId({ cover_i: 1, editions: { docs: [{ language: ["eng"] }] } })).toBe(1);
-    expect(englishCoverId({ cover_i: 1, editions: { docs: [{ cover_i: 3 }] } })).toBe(3);
-    expect(englishCoverId({ editions: { docs: [] } })).toBe(null);
+    expect(englishCoverId({ cover_i: 1, editions: { docs: [{ cover_i: 2, language: ["fre"] }] } })).toBe(null);
+    expect(englishCoverId({ cover_i: 1, editions: { docs: [{ language: ["eng"] }] } })).toBe(null);
+    expect(englishCoverId({ cover_i: 1, editions: { docs: [{ cover_i: 3 }] } })).toBe(null);
     expect(englishCoverId(undefined)).toBe(null);
+    expect(anyCoverId({ cover_i: 1 })).toBe(1);
+  });
+  it("finds an English edition with a cover in the list of editions", () => {
+    const eng = [{ key: "/languages/eng" }];
+    expect(
+      englishEditionCover([
+        { covers: [5], languages: [{ key: "/languages/fre" }] },
+        { languages: eng },
+        { covers: [-1, 7], languages: eng },
+        { covers: [9], languages: eng },
+      ]),
+    ).toBe(7);
+    expect(englishEditionCover([{ covers: [5] }])).toBe(null);
+    expect(englishEditionCover(undefined)).toBe(null);
+    expect(workKey({ key: "/works/OL123W" })).toBe("/works/OL123W");
+    expect(workKey({ key: "/books/OL1M" })).toBe(null);
   });
 });
 

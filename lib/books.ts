@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase/client";
 import { isIsbn } from "@/lib/domain/books";
-import { COVER_FIELDS, englishCoverId, type CoverDoc } from "@/lib/domain/covers";
+import { COVER_FIELDS, anyCoverId, englishCoverId, type CoverDoc } from "@/lib/domain/covers";
 
 /**
  * Finding books for the wish list. Title searches and barcode lookups go straight from the phone
@@ -25,7 +25,7 @@ function toBook(d: Doc, isbn: string | null = null): FoundBook | null {
   return {
     title,
     author,
-    coverId: englishCoverId(d),
+    coverId: englishCoverId(d) ?? anyCoverId(d),
     year: typeof d.first_publish_year === "number" ? d.first_publish_year : null,
     isbn,
   };
