@@ -29,3 +29,26 @@ export function bookQuery(title: string, author: string | null): { key: string; 
   const a = author?.replace(/\s+and others$/i, "").split(/\s+and\s+|,|;|&/)[0]?.trim().slice(0, 60) || null;
   return { key: `${t}|${a ?? ""}`.toLowerCase(), title: t, author: a };
 }
+
+/** Open Library's search fields that let us pick an English edition's cover. Send with `lang=en`. */
+export const COVER_FIELDS = "cover_i,editions,editions.cover_i,editions.language";
+
+export type CoverDoc = { cover_i?: unknown; editions?: { docs?: { cover_i?: unknown; language?: unknown }[] } };
+
+function coverId(v: unknown): number | null {
+  return typeof v === "number" && v > 0 ? v : null;
+}
+
+/**
+ * The cover to show for a book found on Open Library. A book's own cover is whichever edition
+ * Open Library picked first, which can be a French or German one. Asked with `lang=en`, the
+ * edition it returns is an English one whenever the book has one, so that edition's cover wins.
+ * When there's no English edition with a cover, the book's usual cover is used instead.
+ */
+export function englishCoverId(doc: CoverDoc | undefined | null): number | null {
+  const edition = doc?.editions?.docs?.[0];
+  const langs = Array.isArray(edition?.language) ? edition.language : [];
+  const english = langs.length === 0 || langs.includes("eng");
+  const editionCover = english ? coverId(edition?.cover_i) : null;
+  return editionCover ?? coverId(doc?.cover_i);
+}

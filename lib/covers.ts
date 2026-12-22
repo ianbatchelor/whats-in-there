@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { KEYS, readLocal, writeLocal } from "@/lib/storage";
-import { bookQuery } from "@/lib/domain/covers";
+import { COVER_FIELDS, bookQuery, englishCoverId, type CoverDoc } from "@/lib/domain/covers";
 
 /**
  * Book covers from Open Library, the free public library catalogue the barcode lookup already uses.
@@ -40,14 +40,14 @@ function remember(key: string, id: Answer) {
 }
 
 async function lookUp(title: string, author: string | null): Promise<Answer | null> {
-  const params = new URLSearchParams({ title, fields: "cover_i", limit: "1" });
+  // lang=en asks for an English edition's cover when the book has one.
+  const params = new URLSearchParams({ title, fields: COVER_FIELDS, lang: "en", limit: "1" });
   if (author) params.set("author", author);
   try {
     const res = await fetch(`https://openlibrary.org/search.json?${params}`, { headers: { Accept: "application/json" } });
     if (!res.ok) return null;
-    const data = (await res.json()) as { docs?: { cover_i?: unknown }[] };
-    const id = data.docs?.[0]?.cover_i;
-    return typeof id === "number" && id > 0 ? id : 0;
+    const data = (await res.json()) as { docs?: CoverDoc[] };
+    return englishCoverId(data.docs?.[0]) ?? 0;
   } catch {
     // Offline or blocked: don't remember, so it's tried again another time.
     return null;

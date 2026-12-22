@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase/client";
 import { isIsbn } from "@/lib/domain/books";
+import { COVER_FIELDS, englishCoverId, type CoverDoc } from "@/lib/domain/covers";
 
 /**
  * Finding books for the wish list. Title searches and barcode lookups go straight from the phone
@@ -10,7 +11,7 @@ import { isIsbn } from "@/lib/domain/books";
 
 export type FoundBook = { title: string; author: string | null; coverId: number | null; year: number | null; isbn: string | null };
 
-type Doc = { title?: unknown; subtitle?: unknown; author_name?: unknown; cover_i?: unknown; first_publish_year?: unknown };
+type Doc = { title?: unknown; subtitle?: unknown; author_name?: unknown; first_publish_year?: unknown } & CoverDoc;
 
 function clean(value: unknown, max: number): string | null {
   return typeof value === "string" && value.trim() ? value.replace(/\s+/g, " ").trim().slice(0, max) : null;
@@ -24,14 +25,15 @@ function toBook(d: Doc, isbn: string | null = null): FoundBook | null {
   return {
     title,
     author,
-    coverId: typeof d.cover_i === "number" && d.cover_i > 0 ? d.cover_i : null,
+    coverId: englishCoverId(d),
     year: typeof d.first_publish_year === "number" ? d.first_publish_year : null,
     isbn,
   };
 }
 
 async function search(params: Record<string, string>, signal?: AbortSignal): Promise<Doc[]> {
-  const q = new URLSearchParams({ ...params, fields: "title,author_name,cover_i,first_publish_year" });
+  // lang=en prefers English editions, so covers come from an English edition when there is one.
+  const q = new URLSearchParams({ ...params, fields: `title,author_name,first_publish_year,${COVER_FIELDS}`, lang: "en" });
   const res = await fetch(`https://openlibrary.org/search.json?${q}`, { headers: { Accept: "application/json" }, signal });
   if (!res.ok) throw new Error("search_failed");
   const data = (await res.json()) as { docs?: Doc[] };
