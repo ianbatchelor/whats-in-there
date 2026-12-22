@@ -188,44 +188,73 @@ export function ListSettingsSheet({
   ];
 
   return (
-    <Sheet open={open} onClose={onClose} title={list ? "List settings" : "New list"}>
-      <form onSubmit={save} className="flex flex-col gap-4">
-        <Field
-          label="Name"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          maxLength={60}
-          placeholder="Christmas ideas, Jobs before the visit…"
-          autoFocus={!list}
-          required
-        />
+    <Sheet open={open} onClose={onClose} title={list ? "List settings" : "New list"} wide>
+      {/* On a big screen: name, picture and kind on the left, who can see it on the right, so it all
+          fits at once. On a phone it's one column, with the kind after who can see it. */}
+      <form onSubmit={save} className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-x-8 lg:gap-y-5">
+        <div className="flex flex-col gap-4 max-lg:contents">
+          <Field
+            label="Name"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={60}
+            placeholder="Christmas ideas, Jobs before the visit…"
+            autoFocus={!list}
+            required
+          />
 
-        <fieldset className="flex flex-col gap-1.5">
-          <legend className="mb-1.5 font-display text-sm font-bold">
-            Picture <span className="font-sans font-normal text-mute">(if you like)</span>
-          </legend>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(4.6rem,1fr))] gap-2">
-            {[null, ...LIST_CATEGORIES].map((c) => {
-              const on = category === (c?.id ?? null);
-              return (
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="mb-1.5 font-display text-sm font-bold">
+              Picture <span className="font-sans font-normal text-mute">(if you like)</span>
+            </legend>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(4.6rem,1fr))] gap-2">
+              {[null, ...LIST_CATEGORIES].map((c) => {
+                const on = category === (c?.id ?? null);
+                return (
+                  <label
+                    key={c?.id ?? "none"}
+                    className={`flex cursor-pointer flex-col items-center gap-1 rounded-2xl border-[1.5px] px-1 pt-1.5 pb-2 text-center transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-leaf/50 ${c ? c.tint : "bg-card"} ${on ? "border-go shadow-[0_0_0_1px_var(--color-go)]" : "border-transparent"} ${!c && !on ? "border-line!" : ""}`}
+                  >
+                    <input type="radio" name="list-picture" value={c?.id ?? ""} checked={on} onChange={() => pick(c?.id ?? null)} className="sr-only" />
+                    {c ? (
+                      <ListArt src={c.art} className="size-12" />
+                    ) : (
+                      <span className="grid size-12 place-items-center text-[13px] font-semibold text-mute" aria-hidden="true">
+                        —
+                      </span>
+                    )}
+                    <span className="line-clamp-2 text-[12px] leading-tight font-semibold text-fg">{c?.label ?? "No picture"}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          <fieldset className="flex flex-col gap-1.5 max-lg:order-1">
+            <legend className="mb-1.5 font-display text-sm font-bold">Kind of list</legend>
+            <div className="flex gap-1 rounded-xl bg-sunk p-1">
+              {KINDS.map((k) => (
                 <label
-                  key={c?.id ?? "none"}
-                  className={`flex cursor-pointer flex-col items-center gap-1 rounded-2xl border-[1.5px] px-1 pt-1.5 pb-2 text-center transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-leaf/50 ${c ? c.tint : "bg-card"} ${on ? "border-go shadow-[0_0_0_1px_var(--color-go)]" : "border-transparent"} ${!c && !on ? "border-line!" : ""}`}
+                  key={k.kind}
+                  className={`flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-[9px] px-2 text-center text-[14px] font-semibold transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-leaf/50 ${kind === k.kind ? "bg-card text-fg shadow-[0_1px_2px_rgba(0,0,0,0.08)]" : "text-mute"}`}
                 >
-                  <input type="radio" name="list-picture" value={c?.id ?? ""} checked={on} onChange={() => pick(c?.id ?? null)} className="sr-only" />
-                  {c ? (
-                    <ListArt src={c.art} className="size-12" />
-                  ) : (
-                    <span className="grid size-12 place-items-center text-[13px] font-semibold text-mute" aria-hidden="true">
-                      —
-                    </span>
-                  )}
-                  <span className="line-clamp-2 text-[12px] leading-tight font-semibold text-fg">{c?.label ?? "No picture"}</span>
+                  <input
+                    type="radio"
+                    name="list-kind"
+                    value={k.kind}
+                    checked={kind === k.kind}
+                    onChange={() => {
+                      setKind(k.kind);
+                      setKindChosen(true);
+                    }}
+                    className="sr-only"
+                  />
+                  {k.label}
                 </label>
-              );
-            })}
-          </div>
-        </fieldset>
+              ))}
+            </div>
+          </fieldset>
+        </div>
 
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1.5 font-display text-sm font-bold">Who can see it?</legend>
@@ -296,44 +325,24 @@ export function ListSettingsSheet({
           ) : null}
         </fieldset>
 
-        <fieldset className="flex flex-col gap-1.5">
-          <legend className="mb-1.5 font-display text-sm font-bold">Kind of list</legend>
-          <div className="flex gap-1 rounded-xl bg-sunk p-1">
-            {KINDS.map((k) => (
-              <label
-                key={k.kind}
-                className={`flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-[9px] px-2 text-center text-[14px] font-semibold transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-leaf/50 ${kind === k.kind ? "bg-card text-fg shadow-[0_1px_2px_rgba(0,0,0,0.08)]" : "text-mute"}`}
-              >
-                <input
-                  type="radio"
-                  name="list-kind"
-                  value={k.kind}
-                  checked={kind === k.kind}
-                  onChange={() => {
-                    setKind(k.kind);
-                    setKindChosen(true);
-                  }}
-                  className="sr-only"
-                />
-                {k.label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
 
-        {error ? <Notice>{error}</Notice> : null}
+        {error ? (
+          <div className="order-1 col-span-full">
+            <Notice>{error}</Notice>
+          </div>
+        ) : null}
         <Button
           type="submit"
           busy={busy === "save"}
           disabled={!title.trim() || busy !== null || (visibility === "people" && chosen.size === 0)}
-          className="max-sm:w-full sm:self-start"
+          className="order-1 col-span-full max-sm:w-full sm:self-start sm:justify-self-start lg:col-span-1"
         >
           {list ? "Save" : "Make the list"}
         </Button>
 
         {list && onDelete ? (
           confirming ? (
-            <div className="flex flex-col gap-2 rounded-2xl border border-warn/40 bg-warn/5 p-3">
+            <div className="order-1 col-span-full flex flex-col gap-2 rounded-2xl border border-warn/40 bg-warn/5 p-3">
               <p className="text-[14px]">Delete “{list.title}” and everything on it? This can&apos;t be undone.</p>
               <div className="flex gap-2">
                 <Button type="button" variant="ghost" onClick={() => setConfirming(false)} className="flex-1">
@@ -345,7 +354,7 @@ export function ListSettingsSheet({
               </div>
             </div>
           ) : (
-            <Button type="button" variant="danger" onClick={() => setConfirming(true)} className="self-start px-0">
+            <Button type="button" variant="danger" onClick={() => setConfirming(true)} className="order-1 col-span-full self-start justify-self-start px-0 lg:col-span-1 lg:self-center lg:justify-self-end">
               Delete this list
             </Button>
           )

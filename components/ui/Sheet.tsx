@@ -18,6 +18,7 @@ export function Sheet({
   title,
   children,
   side = false,
+  wide = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -25,6 +26,8 @@ export function Sheet({
   children: React.ReactNode;
   /** On big screens, open as a full-height panel on the right instead of a centred card. */
   side?: boolean;
+  /** On big screens, open as a roomier centred window, for sheets with a lot to lay out. */
+  wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const drag = useRef<{ id: number; y: number; t: number } | null>(null);
@@ -125,13 +128,15 @@ export function Sheet({
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-label={title}
-      className={`m-0 mt-auto w-full max-w-none bg-transparent p-0 backdrop:bg-[#0c1a14]/45 backdrop:backdrop-blur-[2px] sm:m-auto sm:max-w-md ${
+      className={`m-0 mt-auto w-full max-w-none bg-transparent p-0 backdrop:bg-[#0c1a14]/45 backdrop:backdrop-blur-[2px] sm:m-auto sm:max-w-md ${wide ? "lg:max-w-[880px]" : ""} ${
         side ? "lg:m-0 lg:ml-auto lg:h-dvh lg:max-h-none lg:w-[440px] lg:max-w-none lg:backdrop:bg-[#0c1a14]/25 lg:backdrop:backdrop-blur-none" : ""
       }`}
     >
       <div
         style={offset ? { transform: `translateY(${offset}px)` } : undefined}
         className={`mx-auto flex w-full max-w-md flex-col gap-4 rounded-t-[24px] bg-bg sm:rounded-[24px] px-5 pt-1 shadow-[0_-12px_40px_-20px_rgba(0,0,0,0.35)] pb-[max(24px,env(safe-area-inset-bottom))] text-fg ${
+          wide ? "lg:max-w-[880px] lg:gap-5 lg:px-8 lg:pt-5 lg:pb-8 lg:shadow-[0_30px_80px_-30px_rgba(0,0,0,0.45)]" : ""
+        } ${
           dragging ? "" : "transition-transform duration-200 ease-out"
         } ${side ? "lg:h-full lg:max-w-none lg:rounded-none lg:border-l lg:border-line lg:px-7 lg:pt-7 lg:shadow-[-24px_0_60px_-30px_rgba(0,0,0,0.35)]" : ""}`}
       >
@@ -142,7 +147,7 @@ export function Sheet({
           onPointerUp={onPointerEnd}
           onPointerCancel={onPointerEnd}
         >
-          <span className={`mx-auto h-1.5 w-10 rounded-full bg-line ${side ? "lg:hidden" : ""}`} aria-hidden="true" />
+          <span className={`mx-auto h-1.5 w-10 rounded-full bg-line ${side || wide ? "lg:hidden" : ""}`} aria-hidden="true" />
           <div className="flex items-start justify-between gap-3">
             <h2 className="min-w-0 pt-1 font-serif text-[1.5rem] leading-tight font-semibold tracking-[-0.01em] text-forest">{title}</h2>
             <button
