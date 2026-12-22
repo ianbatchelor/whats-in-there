@@ -24,8 +24,8 @@ export const KEYS = {
   searches: "wit.searches",
   accountDeleted: "wit.accountDeleted",
   aiConsent: "wit.aiConsent",
-  // ".en": covers looked up before English editions were preferred are looked up again.
-  covers: "wit.covers.en",
+  // Renamed whenever cover choice changes, so covers already remembered are looked up again.
+  covers: "wit.covers.en2",
   placeView: "wit.placeView",
   seasonDone: "wit.seasonDone",
   seasonSnooze: "wit.seasonSnooze",

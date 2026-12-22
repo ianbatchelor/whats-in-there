@@ -31,24 +31,47 @@ export function bookQuery(title: string, author: string | null): { key: string; 
 }
 
 /** Open Library's search fields that let us pick an English edition's cover. Send with `lang=en`. */
-export const COVER_FIELDS = "cover_i,editions,editions.cover_i,editions.language";
+export const COVER_FIELDS = "key,cover_i,editions,editions.cover_i,editions.language";
 
-export type CoverDoc = { cover_i?: unknown; editions?: { docs?: { cover_i?: unknown; language?: unknown }[] } };
+export type CoverDoc = { key?: unknown; cover_i?: unknown; editions?: { docs?: { cover_i?: unknown; language?: unknown }[] } };
+
+/** One entry from Open Library's list of a book's editions (/works/OL…W/editions.json). */
+export type EditionEntry = { covers?: unknown; languages?: unknown };
 
 function coverId(v: unknown): number | null {
   return typeof v === "number" && v > 0 ? v : null;
 }
 
 /**
- * The cover to show for a book found on Open Library. A book's own cover is whichever edition
- * Open Library picked first, which can be a French or German one. Asked with `lang=en`, the
- * edition it returns is an English one whenever the book has one, so that edition's cover wins.
- * When there's no English edition with a cover, the book's usual cover is used instead.
+ * The cover of the English edition Open Library's search picked, when it picked one with a cover.
+ * Asked with `lang=en`, the edition it returns is an English one whenever the book has one, but
+ * that edition often has no picture. Editions that don't say their language don't count.
  */
 export function englishCoverId(doc: CoverDoc | undefined | null): number | null {
   const edition = doc?.editions?.docs?.[0];
   const langs = Array.isArray(edition?.language) ? edition.language : [];
-  const english = langs.length === 0 || langs.includes("eng");
-  const editionCover = english ? coverId(edition?.cover_i) : null;
-  return editionCover ?? coverId(doc?.cover_i);
+  return langs.includes("eng") ? coverId(edition?.cover_i) : null;
+}
+
+/** The first English edition in a book's list of editions that has a cover. */
+export function englishEditionCover(entries: EditionEntry[] | undefined | null): number | null {
+  for (const e of entries ?? []) {
+    const langs = Array.isArray(e.languages) ? e.languages : [];
+    const english = langs.some((l) => typeof l === "object" && l !== null && (l as { key?: unknown }).key === "/languages/eng");
+    if (!english || !Array.isArray(e.covers)) continue;
+    const id = e.covers.map(coverId).find((c) => c !== null);
+    if (id) return id;
+  }
+  return null;
+}
+
+/** The book's usual cover: whichever edition Open Library shows first, in any language. */
+export function anyCoverId(doc: CoverDoc | undefined | null): number | null {
+  return coverId(doc?.cover_i);
+}
+
+/** The book's Open Library work key ("/works/OL123W"), used to list its editions. */
+export function workKey(doc: CoverDoc | undefined | null): string | null {
+  const k = doc?.key;
+  return typeof k === "string" && /^\/works\/OL\d+W$/.test(k) ? k : null;
 }

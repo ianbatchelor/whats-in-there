@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { KEYS, readLocal, writeLocal } from "@/lib/storage";
-import { COVER_FIELDS, bookQuery, englishCoverId, type CoverDoc } from "@/lib/domain/covers";
+import { COVER_FIELDS, anyCoverId, bookQuery, englishCoverId, englishEditionCover, workKey, type CoverDoc, type EditionEntry } from "@/lib/domain/covers";
 
 /**
  * Book covers from Open Library, the free public library catalogue the barcode lookup already uses.
@@ -39,15 +39,33 @@ function remember(key: string, id: Answer) {
   writeLocal(KEYS.covers, JSON.stringify([...m]));
 }
 
+async function getJson<T>(url: string): Promise<T | null> {
+  const res = await fetch(url, { headers: { Accept: "application/json" } });
+  return res.ok ? ((await res.json()) as T) : null;
+}
+
+/**
+ * Finds a cover, English first. Open Library's search (asked with lang=en) usually hands back an
+ * English edition, but often one without a picture; then the book's list of editions is checked
+ * for an English one that has a picture. Only when there isn't one is the usual cover used, which
+ * may be another language's.
+ */
 async function lookUp(title: string, author: string | null): Promise<Answer | null> {
-  // lang=en asks for an English edition's cover when the book has one.
   const params = new URLSearchParams({ title, fields: COVER_FIELDS, lang: "en", limit: "1" });
   if (author) params.set("author", author);
   try {
-    const res = await fetch(`https://openlibrary.org/search.json?${params}`, { headers: { Accept: "application/json" } });
-    if (!res.ok) return null;
-    const data = (await res.json()) as { docs?: CoverDoc[] };
-    return englishCoverId(data.docs?.[0]) ?? 0;
+    const data = await getJson<{ docs?: CoverDoc[] }>(`https://openlibrary.org/search.json?${params}`);
+    if (!data) return null;
+    const doc = data.docs?.[0];
+    const english = englishCoverId(doc);
+    if (english) return english;
+    const key = workKey(doc);
+    if (key) {
+      const editions = await getJson<{ entries?: EditionEntry[] }>(`https://openlibrary.org${key}/editions.json?limit=100`).catch(() => null);
+      const found = englishEditionCover(editions?.entries);
+      if (found) return found;
+    }
+    return anyCoverId(doc) ?? 0;
   } catch {
     // Offline or blocked: don't remember, so it's tried again another time.
     return null;
