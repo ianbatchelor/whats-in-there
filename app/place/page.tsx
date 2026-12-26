@@ -38,6 +38,7 @@ import { drinkSoon, sortRack, type WineColour } from "@/lib/domain/wine";
 import { usePlaceView } from "@/components/stock/usePlaceView";
 import { useUndoToast } from "@/components/stock/useUndoToast";
 import { useQuickTake } from "@/components/stock/useQuickTake";
+import { placePhotoDrawn, takeArrival } from "@/lib/viewTransition";
 import { AddItemSheet } from "@/components/stock/AddItemSheet";
 import { StarterThings } from "@/components/place/StarterThings";
 import { QuickSheet } from "@/components/place/QuickSheet";
@@ -266,9 +267,15 @@ function Place({ me }: { me: string }) {
     if (place) refresh(place.id);
   });
 
-  const { taking, takeOne } = useQuickTake(announce, () => {
+  const { taking, takeOne, leaving } = useQuickTake(announce, () => {
     if (place) refresh(place.id);
   });
+
+  // Opened from a card: the card's photo has already grown into the header, so no second opening animation.
+  const [fromCard] = useState(takeArrival);
+  useEffect(() => {
+    if (place) placePhotoDrawn();
+  }, [place]);
 
   if (missing) {
     return (
@@ -363,10 +370,11 @@ function Place({ me }: { me: string }) {
     <AppShell wide>
       <div
         ref={heroHeader}
-        className="reveal relative z-20 -mx-4 -mt-[max(16px,env(safe-area-inset-top))] overflow-hidden max-sm:sticky max-sm:top-0 max-sm:shadow-[0_10px_24px_-18px_rgba(0,0,0,0.5)] sm:mx-0 sm:mt-0 sm:rounded-[24px]"
+        style={{ viewTransitionName: "place-photo" }}
+        className={`${fromCard ? "" : "reveal"} relative z-20 -mx-4 -mt-[max(16px,env(safe-area-inset-top))] overflow-hidden max-sm:sticky max-sm:top-0 max-sm:rounded-b-[22px] max-sm:shadow-[0_10px_24px_-18px_rgba(0,0,0,0.5)] sm:mx-0 sm:mt-0 sm:rounded-[24px]`}
       >
         {/* Shorter once there are things in it, so more of them fit on the first screen. */}
-        <div className={items && items.length > 0 ? "h-44 sm:h-56 lg:h-64" : "h-56 sm:h-64 lg:h-72"}>
+        <div className={`photo-dim ${items && items.length > 0 ? "h-44 sm:h-56 lg:h-64" : "h-56 sm:h-64 lg:h-72"}`}>
           {place.parentId ? (
             <BoxCover
               id={place.id}
@@ -376,10 +384,10 @@ function Place({ me }: { me: string }) {
               total={items?.length ?? 0}
               wide
               eager
-              className="reveal-img"
+              className={fromCard ? "" : "reveal-img"}
             />
           ) : (
-            <PlacePhoto type={place.type} imagePath={place.imagePath} variant="wide" eager className="reveal-img" />
+            <PlacePhoto type={place.type} imagePath={place.imagePath} variant="wide" eager className={fromCard ? "" : "reveal-img"} />
           )}
         </div>
         <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/0 to-black/70" aria-hidden="true" />
@@ -392,7 +400,7 @@ function Place({ me }: { me: string }) {
           <Link
             href={parent ? `/place/?id=${parent.id}` : "/"}
             aria-label={parent ? `Back to ${parent.name}` : "Back to My Places"}
-            className="grid size-11 place-items-center rounded-full bg-[#fffdf8]/92 text-[#17242a] shadow-[var(--shadow-card)] backdrop-blur transition hover:bg-[#fffdf8]"
+            className="grid size-11 place-items-center rounded-full bg-[#fffdf8]/92 text-[#17242a] shadow-[var(--shadow-card)] backdrop-blur transition hover:bg-[#fffdf8] dark:bg-[#0e1814]/55 dark:text-[#eef0ea] dark:ring-1 dark:ring-white/15 dark:hover:bg-[#0e1814]/75"
           >
             <IconChevronLeft className="size-5" />
           </Link>
@@ -407,7 +415,7 @@ function Place({ me }: { me: string }) {
               onClick={() => setMenu(true)}
               aria-label={`More for ${place.name}`}
               aria-haspopup="dialog"
-              className="grid size-11 place-items-center rounded-full bg-[#fffdf8]/92 text-[#17242a] shadow-[var(--shadow-card)] backdrop-blur transition hover:bg-[#fffdf8]"
+              className="grid size-11 place-items-center rounded-full bg-[#fffdf8]/92 text-[#17242a] shadow-[var(--shadow-card)] backdrop-blur transition hover:bg-[#fffdf8] dark:bg-[#0e1814]/55 dark:text-[#eef0ea] dark:ring-1 dark:ring-white/15 dark:hover:bg-[#0e1814]/75"
             >
               <IconMore className="size-5" />
             </button>
@@ -603,6 +611,7 @@ function Place({ me }: { me: string }) {
                     onOpen={setOpen}
                     onTakeOne={takeOne}
                     taking={taking === item.id}
+                    leaving={leaving === item.id}
                   />
                 ))}
               </ItemList>
@@ -643,6 +652,7 @@ function Place({ me }: { me: string }) {
                   onOpen={setOpen}
                   onTakeOne={takeOne}
                   taking={taking === item.id}
+                  leaving={leaving === item.id}
                 />
               ))}
             </ItemList>

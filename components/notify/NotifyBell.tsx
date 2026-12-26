@@ -95,7 +95,7 @@ export function NotifyBell({
         className={
           tone === "onPhoto"
             ? // Written out, not a bare (crossed-out) bell, which read as "broken" on a photo.
-              `inline-flex h-11 items-center gap-1.5 rounded-full bg-[#fffdf8]/92 px-3.5 text-[14px] font-semibold shadow-[var(--shadow-card)] backdrop-blur transition hover:bg-[#fffdf8] ${on ? "text-leaf" : "text-[#17242a]"}`
+              `inline-flex h-11 items-center gap-1.5 rounded-full bg-[#fffdf8]/92 px-3.5 text-[14px] font-semibold shadow-[var(--shadow-card)] backdrop-blur transition hover:bg-[#fffdf8] dark:bg-[#0e1814]/55 dark:ring-1 dark:ring-white/15 dark:hover:bg-[#0e1814]/75 ${on ? "text-leaf" : "text-[#17242a] dark:text-[#eef0ea]"}`
             : `inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 font-display text-[13.5px] font-bold transition active:scale-[0.98] ${look}`
         }
       >

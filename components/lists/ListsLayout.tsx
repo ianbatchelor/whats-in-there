@@ -8,8 +8,11 @@ import { ListArt as Art } from "@/components/lists/ListArt";
  * rows for your own lists. The artwork is decoration: every word and count is real text beside it.
  */
 
-/** November to Boxing Day: a shallow full-width picture card that opens the Christmas page. */
-export function ChristmasFeature({ days }: { days: number }) {
+/**
+ * November to Boxing Day: a shallow full-width picture card that opens the Christmas page. After
+ * Boxing Day (`after`) the same card becomes "Putting Christmas away" until Twelfth Night.
+ */
+export function ChristmasFeature({ days, after = false }: { days: number; after?: boolean }) {
   return (
     <Link
       href="/christmas/"
@@ -28,9 +31,28 @@ export function ChristmasFeature({ days }: { days: number }) {
       {/* Keeps the cream text clear of the fir and the fairy lights on narrow phones. */}
       <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(16,36,27,0.82)_0%,rgba(16,36,27,0.55)_42%,rgba(16,36,27,0)_68%)]" />
       <span className="flex max-w-[60%] flex-col gap-1 px-5 py-4">
-        <span className="font-serif text-[1.75rem] leading-none font-semibold tracking-[-0.01em] text-[#fbf6ea]">Christmas</span>
-        <span className="text-[14px] leading-snug font-semibold text-gold">{days === 1 ? "Tomorrow" : countdown(days)}</span>
+        <span className={`font-serif leading-none font-semibold tracking-[-0.01em] text-[#fbf6ea] ${after ? "text-[1.4rem] sm:text-[1.75rem]" : "text-[1.75rem]"}`}>{after ? "Putting Christmas away" : "Christmas"}</span>
+        <span className="text-[14px] leading-snug font-semibold text-gold">{after ? "Decorations, leftovers and thank-yous" : days === 1 ? "Tomorrow" : countdown(days)}</span>
       </span>
+    </Link>
+  );
+}
+
+/**
+ * The rest of the year the season's jobs lead the page: the same picture and tint as its card,
+ * larger, so Lists always opens on something to look at.
+ */
+export function SeasonFeature({ card }: { card: HouseholdCardData }) {
+  return (
+    <Link
+      href={card.href}
+      className={`group relative isolate flex min-h-[120px] items-center gap-3 overflow-hidden rounded-[var(--radius-card)] py-4 pr-3 pl-5 shadow-[var(--shadow-card)] transition hover:brightness-[0.98] sm:min-h-[136px] ${card.tint}`}
+    >
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="font-serif text-[1.75rem] leading-none font-semibold tracking-[-0.01em] text-forest">{card.title}</span>
+        <span className={`line-clamp-2 text-[14px] leading-snug font-semibold ${card.urgent ? "text-late" : "text-fg/70"}`}>{card.caption ?? "\u00a0"}</span>
+      </span>
+      <Art src={card.art} className="size-24 shrink-0 transition duration-500 group-hover:scale-[1.04] sm:size-28" />
     </Link>
   );
 }

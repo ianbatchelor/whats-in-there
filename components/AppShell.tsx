@@ -120,9 +120,11 @@ export function AppShell({
                   <Link
                     href={href}
                     aria-current={active ? "page" : undefined}
-                    className={`flex min-h-[60px] flex-col items-center justify-center gap-1 text-[11px] font-semibold ${active ? "text-fg" : "text-mute"}`}
+                    className={`relative flex min-h-[60px] flex-col items-center justify-center gap-1 text-[11px] font-semibold ${active ? "text-go" : "text-mute"}`}
                   >
-                    <Icon className={`size-[22px] ${active ? "stroke-[2.2]" : ""}`} />
+                    {/* Where you are: a short bar along the top edge and a softly filled icon. */}
+                    {active ? <span aria-hidden="true" className="absolute top-0 left-1/2 h-[3px] w-5 -translate-x-1/2 rounded-b-full bg-go" /> : null}
+                    <Icon className={`size-[22px] ${active ? "fill-current/15! stroke-[2.2]" : ""}`} />
                     {label}
                   </Link>
                 )}

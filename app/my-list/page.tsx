@@ -509,7 +509,7 @@ function Row({
           <span
             className={`grid size-7 place-items-center rounded-lg border-2 transition ${done ? "border-go bg-go text-on-go" : "border-line text-transparent hover:border-leaf"}`}
           >
-            <IconCheck className="size-4" />
+            <IconCheck className={`size-4 ${done ? "draw" : ""}`} />
           </span>
         </button>
       )}

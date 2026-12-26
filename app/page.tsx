@@ -113,7 +113,7 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
   const { toast, clear, announce } = useUndoToast(() => {
     refresh();
   });
-  const { taking, takeOne } = useQuickTake(announce, refresh);
+  const { taking, takeOne, leaving } = useQuickTake(announce, refresh);
 
   if (error && !current) {
     return (
@@ -179,6 +179,7 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
       onOpen={setOpen}
       onTakeOne={takeOne}
       taking={taking === item.id}
+      leaving={leaving === item.id}
     />
   );
 

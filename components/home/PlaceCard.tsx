@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { PlacePhoto } from "@/components/art/PlacePhoto";
 import type { LocationType } from "@/lib/household";
 import type { PlaceGroup } from "@/lib/domain/places";
@@ -6,6 +5,7 @@ import { countThings } from "@/lib/domain/places";
 import { countPlaces, placeType } from "./placeTypes";
 import { IconPeople, IconPlus } from "@/components/ui/icons";
 import { shortNames } from "@/lib/domain/access";
+import { PhotoLink } from "./PhotoLink";
 
 function Tile({
   href,
@@ -40,9 +40,13 @@ function Tile({
   if (big) return <BigTile {...{ href, type, imagePath, title, sub, late, soon, index, shared }} />;
   return (
     <li className={`rise ${feature ? "col-span-2 sm:col-span-1" : ""}`} style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}>
-      <Link href={href} className="group flex flex-col gap-2">
-        <span className={`lift relative block overflow-hidden rounded-2xl bg-sunk ${feature ? "aspect-[2/1] sm:aspect-[4/3]" : "aspect-[4/3]"}`}>
-          {cover ?? <PlacePhoto type={type} imagePath={imagePath} className="transition duration-700 ease-out group-hover:scale-[1.04]" eager={index < 6} />}
+      <PhotoLink href={href} className="group flex flex-col gap-2">
+        <span data-photo className={`lift relative block overflow-hidden rounded-2xl bg-sunk ${feature ? "aspect-[2/1] sm:aspect-[4/3]" : "aspect-[4/3]"}`}>
+          {cover ?? (
+            <span className="photo-dim absolute inset-0">
+              <PlacePhoto type={type} imagePath={imagePath} className="transition duration-700 ease-out group-hover:scale-[1.04]" eager={index < 6} />
+            </span>
+          )}
           {late > 0 || soon > 0 ? <UrgencyBadge late={late} soon={soon} wine={type === "wine"} /> : null}
           {shared && shared.length > 0 ? (
             <span className="absolute bottom-2 left-2 flex h-6 max-w-[calc(100%-1rem)] items-center gap-1 truncate rounded-full bg-white/95 px-2.5 text-[12.5px] font-semibold text-[#1e4a38]">
@@ -56,7 +60,7 @@ function Tile({
           <span className="block truncate text-[15px] leading-snug font-semibold">{title}</span>
           <span className="block truncate text-[13px] text-mute">{sub}</span>
         </span>
-      </Link>
+      </PhotoLink>
     </li>
   );
 }
@@ -68,9 +72,12 @@ function Tile({
 function BigTile({ href, type, imagePath, title, sub, late, soon, index, shared }: { href: string; type: LocationType; imagePath?: string | null; title: string; sub: string; late: number; soon: number; index: number; shared?: string[] }) {
   return (
     <li className="rise" style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}>
-      <Link href={href} className="group lift relative block aspect-[4/3] overflow-hidden rounded-[20px] bg-sunk shadow-[var(--shadow-card)] sm:aspect-[5/4]">
-        <PlacePhoto type={type} imagePath={imagePath} className="transition duration-700 ease-out group-hover:scale-[1.04]" eager={index < 6} />
-        <span className="absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-black/75 via-black/30 to-transparent" aria-hidden="true" />
+      <PhotoLink href={href} className="group lift relative block aspect-[4/3] overflow-hidden rounded-[20px] bg-sunk shadow-[var(--shadow-card)] sm:aspect-[5/4]">
+        <span data-photo className="photo-dim absolute inset-0">
+          <PlacePhoto type={type} imagePath={imagePath} className="transition duration-700 ease-out group-hover:scale-[1.04]" eager={index < 6} />
+        </span>
+        {/* Deep enough at the bottom that the name reads on the brightest photo. */}
+        <span className="absolute inset-x-0 bottom-0 h-[72%] bg-[linear-gradient(to_top,rgba(10,18,14,0.88)_0%,rgba(10,18,14,0.55)_38%,rgba(10,18,14,0)_100%)]" aria-hidden="true" />
         {late > 0 || soon > 0 ? <UrgencyBadge late={late} soon={soon} wine={type === "wine"} short /> : null}
         <span className="absolute inset-x-0 bottom-0 flex flex-col gap-1.5 px-3.5 pb-3 text-white">
           {shared && shared.length > 0 ? (
@@ -81,11 +88,11 @@ function BigTile({ href, type, imagePath, title, sub, late, soon, index, shared 
             </span>
           ) : null}
           <span className="min-w-0">
-            <span className="line-clamp-2 font-display text-[16.5px] leading-tight font-bold tracking-[-0.01em] break-words drop-shadow-sm sm:text-[18px]">{title}</span>
+            <span className="line-clamp-2 font-display text-[16.5px] leading-tight font-bold tracking-[-0.01em] break-words [text-shadow:0_1px_12px_rgba(0,0,0,0.45)] sm:text-[18px]">{title}</span>
             <span className="block truncate text-[13px] text-white/85">{sub}</span>
           </span>
         </span>
-      </Link>
+      </PhotoLink>
     </li>
   );
 }

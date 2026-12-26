@@ -68,7 +68,7 @@ describe("who sees what", () => {
   });
 });
 
-import { countdown, daysToChristmas, isChristmasRun, isChristmasTime, isChristmassy, presentProgress, progressLine, stillToSort } from "@/lib/domain/christmas";
+import { countdown, daysToChristmas, isChristmasRun, isChristmasTime, isChristmassy, isPackingAway, presentProgress, progressLine, stillToSort } from "@/lib/domain/christmas";
 
 describe("Christmas", () => {
   it("counts the days", () => {
@@ -76,6 +76,15 @@ describe("Christmas", () => {
     expect(daysToChristmas(new Date(2026, 11, 25))).toBe(0);
     expect(daysToChristmas(new Date(2026, 11, 27))).toBe(363);
     expect(countdown(1)).toBe("Christmas is tomorrow");
+    // Boxing Day: not "364 days to go".
+    expect(countdown(daysToChristmas(new Date(2026, 11, 26)))).toBe("Hope it was a good one");
+  });
+
+  it("puts Christmas away until Twelfth Night", () => {
+    expect(isPackingAway(new Date(2026, 11, 26))).toBe(false);
+    expect(isPackingAway(new Date(2026, 11, 27))).toBe(true);
+    expect(isPackingAway(new Date(2027, 0, 6))).toBe(true);
+    expect(isPackingAway(new Date(2027, 0, 7))).toBe(false);
   });
 
   it("knows when it's Christmas time", () => {
