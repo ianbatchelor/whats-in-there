@@ -8,7 +8,7 @@ import { itemKind } from "@/lib/domain/itemKind";
 import { useItemPhoto } from "@/lib/itemPhotos";
 import { useBookCover } from "@/lib/covers";
 import { useFadeIn } from "@/components/ui/useFadeIn";
-import { Highlight, KINDS, LentPill, bookOf } from "./ItemRow";
+import { Highlight, KindPicture, LentPill, bookOf } from "./ItemRow";
 
 /**
  * Things you keep as a wall of pictures: book covers, the photo of each coat, so a shelf looks like
@@ -88,10 +88,9 @@ function Picture({ item, book }: { item: StockItem; book: { title: string; autho
     );
   }
   if (book) return <PlainCover title={item.productName} author={item.brand} />;
-  const { Icon, tint } = KINDS[itemKind(item.productName, item.category)];
   return (
-    <span aria-hidden="true" className={`grid h-full w-full place-items-center ${tint}`}>
-      <Icon className="size-[38%]" />
+    <span aria-hidden="true" className="block h-full w-full">
+      <KindPicture kind={itemKind(item.productName, item.category)} inset="p-[18%]" />
     </span>
   );
 }

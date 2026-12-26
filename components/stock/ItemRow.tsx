@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { StockItem } from "@/lib/domain/stock";
 import { formatDay } from "@/lib/domain/dates";
 import { formatQuantity, isCounted, roundQty } from "@/lib/domain/quantity";
@@ -122,24 +122,25 @@ export function StatusPill({ item, className = "" }: { item: StockItem; classNam
   );
 }
 
-export const KINDS: Record<ItemKind, { Icon: (p: { className?: string }) => React.ReactNode; tint: string }> = {
-  meat: { Icon: IconMeat, tint: "bg-[#f6e7e2] text-[#97452f] dark:bg-[#3a221c] dark:text-[#eba58f]" },
-  fish: { Icon: IconFish, tint: "bg-[#e4eef3] text-[#3b6781] dark:bg-[#1c2c36] dark:text-[#9cc4da]" },
-  egg: { Icon: IconEgg, tint: "bg-[#f7efdf] text-[#8a6a34] dark:bg-[#332a1b] dark:text-[#e0c48e]" },
-  cheese: { Icon: IconCheese, tint: "bg-[#f8efd4] text-[#8a6410] dark:bg-[#33290f] dark:text-[#e5c36c]" },
-  dairy: { Icon: IconMilk, tint: "bg-[#eaeff5] text-[#4a6384] dark:bg-[#20283a] dark:text-[#a9bcd8]" },
-  veg: { Icon: IconLeaf, tint: "bg-[#e5f0e4] text-[#3c6e40] dark:bg-[#1c2e1e] dark:text-[#9fd0a3]" },
-  bakery: { Icon: IconBread, tint: "bg-[#f5ebd9] text-[#8a6226] dark:bg-[#33281a] dark:text-[#deb97c]" },
-  tin: { Icon: IconTin, tint: "bg-[#f3ecdf] text-[#7d6435] dark:bg-[#2f291d] dark:text-[#d4bd8c]" },
-  frozen: { Icon: IconSnow, tint: "bg-[#e6eff5] text-[#3d6a87] dark:bg-[#1b2b35] dark:text-[#9cc6de]" },
-  drink: { Icon: IconCup, tint: "bg-[#e8f0ee] text-[#3f6f66] dark:bg-[#1c2c29] dark:text-[#9bcdc3]" },
-  wine: { Icon: IconWine, tint: "bg-[#f3e6ea] text-[#8a3c55] dark:bg-[#35202a] dark:text-[#e3a0b6]" },
-  clothes: { Icon: IconHanger, tint: "bg-[#ece8f3] text-[#5d4a85] dark:bg-[#272136] dark:text-[#bcaedd]" },
-  tool: { Icon: IconWrench, tint: "bg-[#e9ebee] text-[#4d5a66] dark:bg-[#23282d] dark:text-[#b0bcc7]" },
-  garden: { Icon: IconSprout, tint: "bg-[#e5f0e4] text-[#3c6e40] dark:bg-[#1c2e1e] dark:text-[#9fd0a3]" },
-  light: { Icon: IconBulb, tint: "bg-[#f8efd4] text-[#8a6410] dark:bg-[#33290f] dark:text-[#e5c36c]" },
-  paper: { Icon: IconBook, tint: "bg-[#efe9e1] text-[#6f573d] dark:bg-[#2c261f] dark:text-[#cdb698]" },
-  thing: { Icon: IconBox, tint: "bg-sunk text-mute" },
+/** Each kind of thing: a small picture (public/items, cut from ian's set), the line drawing it falls back to, and the tint behind both. */
+export const KINDS: Record<ItemKind, { Icon: (p: { className?: string }) => React.ReactNode; art: string; tint: string }> = {
+  meat: { Icon: IconMeat, art: "/items/meat.webp", tint: "bg-[#f6e7e2] text-[#97452f] dark:bg-[#3a221c] dark:text-[#eba58f]" },
+  fish: { Icon: IconFish, art: "/items/fish.webp", tint: "bg-[#e4eef3] text-[#3b6781] dark:bg-[#1c2c36] dark:text-[#9cc4da]" },
+  egg: { Icon: IconEgg, art: "/items/eggs.webp", tint: "bg-[#f7efdf] text-[#8a6a34] dark:bg-[#332a1b] dark:text-[#e0c48e]" },
+  cheese: { Icon: IconCheese, art: "/items/cheese.webp", tint: "bg-[#f8efd4] text-[#8a6410] dark:bg-[#33290f] dark:text-[#e5c36c]" },
+  dairy: { Icon: IconMilk, art: "/items/dairy.webp", tint: "bg-[#eaeff5] text-[#4a6384] dark:bg-[#20283a] dark:text-[#a9bcd8]" },
+  veg: { Icon: IconLeaf, art: "/items/vegetables.webp", tint: "bg-[#e5f0e4] text-[#3c6e40] dark:bg-[#1c2e1e] dark:text-[#9fd0a3]" },
+  bakery: { Icon: IconBread, art: "/items/bakery.webp", tint: "bg-[#f5ebd9] text-[#8a6226] dark:bg-[#33281a] dark:text-[#deb97c]" },
+  tin: { Icon: IconTin, art: "/items/tins-and-jars.webp", tint: "bg-[#f3ecdf] text-[#7d6435] dark:bg-[#2f291d] dark:text-[#d4bd8c]" },
+  frozen: { Icon: IconSnow, art: "/items/frozen.webp", tint: "bg-[#e6eff5] text-[#3d6a87] dark:bg-[#1b2b35] dark:text-[#9cc6de]" },
+  drink: { Icon: IconCup, art: "/items/drinks.webp", tint: "bg-[#e8f0ee] text-[#3f6f66] dark:bg-[#1c2c29] dark:text-[#9bcdc3]" },
+  wine: { Icon: IconWine, art: "/items/wine.webp", tint: "bg-[#f3e6ea] text-[#8a3c55] dark:bg-[#35202a] dark:text-[#e3a0b6]" },
+  clothes: { Icon: IconHanger, art: "/items/clothes.webp", tint: "bg-[#ece8f3] text-[#5d4a85] dark:bg-[#272136] dark:text-[#bcaedd]" },
+  tool: { Icon: IconWrench, art: "/items/tools.webp", tint: "bg-[#e9ebee] text-[#4d5a66] dark:bg-[#23282d] dark:text-[#b0bcc7]" },
+  garden: { Icon: IconSprout, art: "/items/garden.webp", tint: "bg-[#e5f0e4] text-[#3c6e40] dark:bg-[#1c2e1e] dark:text-[#9fd0a3]" },
+  light: { Icon: IconBulb, art: "/items/lights-and-batteries.webp", tint: "bg-[#f8efd4] text-[#8a6410] dark:bg-[#33290f] dark:text-[#e5c36c]" },
+  paper: { Icon: IconBook, art: "/items/paper-and-books.webp", tint: "bg-[#efe9e1] text-[#6f573d] dark:bg-[#2c261f] dark:text-[#cdb698]" },
+  thing: { Icon: IconBox, art: "/items/something-else.webp", tint: "bg-sunk text-mute" },
 };
 
 /** The item's own photo when it has one, then a book's cover; otherwise a small drawing of the kind of thing it is. */
@@ -179,10 +180,40 @@ export function ItemTile({
       />
     );
   }
-  const { Icon, tint } = KINDS[itemKind(name, category)];
   return (
-    <span aria-hidden="true" className={`inline-grid shrink-0 place-items-center rounded-xl ${tint}`} style={{ width: size, height: size }}>
-      <Icon className="size-[46%]" />
+    <span aria-hidden="true" className="inline-grid shrink-0" style={{ width: size, height: size }}>
+      <KindPicture kind={itemKind(name, category)} className="rounded-xl" />
+    </span>
+  );
+}
+
+/**
+ * The picture for a kind of thing (a wedge of cheese, a loaf) on its soft tint, filling its box. The
+ * line drawing shows while it loads and stays if it can't, so a row is never left with a blank square.
+ */
+export function KindPicture({ kind, className = "", inset = "p-[9%]" }: { kind: ItemKind; className?: string; inset?: string }) {
+  const { Icon, art, tint } = KINDS[kind];
+  const [state, setState] = useState<"loading" | "ok" | "broken">("loading");
+  // Already in the browser's cache: show it straight away rather than waiting for a load event.
+  const seen = useCallback((img: HTMLImageElement | null) => {
+    if (img?.complete && img.naturalWidth > 0) setState("ok");
+  }, []);
+  return (
+    <span className={`relative grid h-full w-full place-items-center overflow-hidden ${tint} ${className}`}>
+      {state !== "ok" ? <Icon className="size-[46%] max-w-6" /> : null}
+      {state !== "broken" ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          ref={seen}
+          src={art}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onLoad={() => setState("ok")}
+          onError={() => setState("broken")}
+          className={`absolute inset-0 h-full w-full object-contain ${inset} drop-shadow-[0_2px_3px_rgba(40,30,15,0.18)] transition-opacity duration-300 ${state === "ok" ? "opacity-100" : "opacity-0"}`}
+        />
+      ) : null}
     </span>
   );
 }
