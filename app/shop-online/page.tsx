@@ -131,7 +131,7 @@ function ShopOnline({ session }: { session: Session }) {
       {lines === null ? (
         <HouseholdLoading />
       ) : total === 0 ? (
-        <EmptyNote Icon={IconBasket}>Nothing on this list yet.</EmptyNote>
+        <EmptyNote Icon={IconBasket} art="nothing-to-buy">Nothing on this list yet.</EmptyNote>
       ) : mode === "photo" ? (
         <PhotoView store={store} lines={queue.map((l) => l.text)} />
       ) : (
@@ -174,7 +174,7 @@ function ShopOnline({ session }: { session: Session }) {
               </p>
             </section>
           ) : (
-            <EmptyNote Icon={IconCheck}>That&apos;s everything. Check your trolley in {store.name} and book a slot.</EmptyNote>
+            <EmptyNote Icon={IconCheck} art="all-done">That&apos;s everything. Check your trolley in {store.name} and book a slot.</EmptyNote>
           )}
 
           {queue.length > 1 ? (
@@ -312,7 +312,7 @@ function PhotoView({ store, lines }: { store: Store; lines: string[] }) {
         {pages.length > 1 ? " Long lists come in pages, so each photo stays sharp." : null}
       </p>
       {lines.length === 0 ? (
-        <EmptyNote Icon={IconCheck}>Nothing left to buy.</EmptyNote>
+        <EmptyNote Icon={IconCheck} art="nothing-to-buy">Nothing left to buy.</EmptyNote>
       ) : (
         <ol className="flex flex-col gap-1 rounded-[var(--radius-card)] bg-white px-6 py-5 text-black shadow-[var(--shadow-card)] ring-1 ring-black/10" start={start + 1}>
           {shown.map((t, i) => (

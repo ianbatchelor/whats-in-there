@@ -377,7 +377,7 @@ function PresentIdeas({ session }: { session: Session }) {
               ) : null}
 
               {ideas.length === 0 ? (
-                <EmptyNote Icon={IconGift}>
+                <EmptyNote Icon={IconGift} art="no-present-ideas">
                     {mine
                       ? "Nothing yet. Type something you'd love above, or paste a shop link."
                       : `Nothing yet. You can add ideas for ${firstName(person.name)} too.`}

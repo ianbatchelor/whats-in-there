@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyArt } from "@/components/ui/EmptyNote";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
@@ -69,11 +70,14 @@ export function StarterPlaces({
 
   return (
     <section aria-labelledby="starter-h" className="flex flex-col gap-4 rounded-[24px] border border-line bg-card p-4 shadow-[var(--shadow-card)] sm:p-6">
-      <div>
-        <h3 id="starter-h" className="font-serif text-[1.75rem] leading-tight font-semibold">
-          Which of these do you have?
-        </h3>
-        <p className="mt-1 text-mute">Pick the places you want to keep track of. You can rename them, or add others, any time. The shopping list and wish lists for presents and books are under Lists.</p>
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <h3 id="starter-h" className="font-serif text-[1.75rem] leading-tight font-semibold">
+            Which of these do you have?
+          </h3>
+          <p className="mt-1 text-mute">Pick the places you want to keep track of. You can rename them, or add others, any time. The shopping list and wish lists for presents and books are under Lists.</p>
+        </div>
+        <EmptyArt name="no-places-yet" className="size-20 sm:size-24" />
       </div>
       {onInterests ? (
         <fieldset className="flex min-w-0 flex-col gap-2">

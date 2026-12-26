@@ -310,7 +310,7 @@ function MyList({ session }: { session: Session }) {
       ) : (
         <>
           {open.length === 0 ? (
-            <EmptyNote Icon={IconCheck}>{done.length + later.length > 0 ? "All done for now. " : "Nothing on it yet. "}Type above to add something.</EmptyNote>
+            <EmptyNote Icon={IconCheck} art="all-done">{done.length + later.length > 0 ? "All done for now. " : "Nothing on it yet. "}Type above to add something.</EmptyNote>
           ) : (
             <ul className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-card shadow-[var(--shadow-card)]">
               {open.map((e) => (

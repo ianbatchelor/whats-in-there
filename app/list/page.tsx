@@ -202,7 +202,7 @@ function ShoppingList({ session }: { session: Session }) {
             ) : null}
             <SectionLabel id="buy-h">To buy {toBuy.length > 0 ? <span className="font-semibold text-mute">· {toBuy.length}</span> : null}</SectionLabel>
             {toBuy.length === 0 ? (
-              <EmptyNote Icon={IconBasket}>
+              <EmptyNote Icon={IconBasket} art={bought.length > 0 ? "all-done" : "nothing-to-buy"}>
                 {bought.length > 0 ? "That's everything. " : "Nothing to buy. "}Type it above, or tap <b className="text-fg">Add to list</b> on something that&apos;s run out.
               </EmptyNote>
             ) : (
