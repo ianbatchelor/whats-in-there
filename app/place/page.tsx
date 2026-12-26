@@ -39,6 +39,7 @@ import { usePlaceView } from "@/components/stock/usePlaceView";
 import { useUndoToast } from "@/components/stock/useUndoToast";
 import { useQuickTake } from "@/components/stock/useQuickTake";
 import { placePhotoDrawn, takeArrival } from "@/lib/viewTransition";
+import { EmptyArt } from "@/components/ui/EmptyNote";
 import { AddItemSheet } from "@/components/stock/AddItemSheet";
 import { StarterThings } from "@/components/place/StarterThings";
 import { QuickSheet } from "@/components/place/QuickSheet";
@@ -559,13 +560,16 @@ function Place({ me }: { me: string }) {
         <ItemListSkeleton rows={4} />
       ) : items!.length === 0 && boxes.length > 0 ? null : items!.length === 0 ? (
         <div className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-card p-5 shadow-[var(--shadow-card)]">
-          <div>
-            <h2 className="font-display text-lg font-bold">Empty for now</h2>
-            <p className="mt-0.5 text-[14.5px] text-mute">
-              {shelfFirst
-                ? `One photo of the ${place.type === "wardrobe" ? "rail" : "shelf"} lists everything on it.`
-                : `The quickest start: one photo of a ${place.type === "freezer" ? "drawer or shelf" : "shelf"} lists everything on it. Or tap the things below that you have.`}
-            </p>
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <h2 className="font-display text-lg font-bold">Empty for now</h2>
+              <p className="mt-0.5 text-[14.5px] text-mute">
+                {shelfFirst
+                  ? `One photo of the ${place.type === "wardrobe" ? "rail" : "shelf"} lists everything on it.`
+                  : `The quickest start: one photo of a ${place.type === "freezer" ? "drawer or shelf" : "shelf"} lists everything on it. Or tap the things below that you have.`}
+              </p>
+            </div>
+            <EmptyArt name="empty-place" className="-mt-1 size-20" />
           </div>
           {/* One clear next step, the fastest way to fill a place; the other ways in are quieter links. */}
           <Button onClick={() => setMany(true)} className="self-start">
@@ -584,11 +588,14 @@ function Place({ me }: { me: string }) {
           {guest ? null : <div className="border-t border-line pt-4">{starters}</div>}
         </div>
       ) : shown.length === 0 ? (
-        <p className="text-mute">
-          Nothing matches{filter.trim() ? <> &ldquo;{filter.trim()}&rdquo;</> : null}
-          {category ? ` in ${category}` : ""}
-          {reading ? ` marked ${READING.find((r) => r.value === reading)!.label.toLowerCase()}` : ""}
-          {colour ? ` in ${colour === "none" ? "bottles with no colour" : colour === "rose" ? "rosé" : colour}` : ""}.
+        <p className="flex items-center gap-3 text-mute">
+          <EmptyArt name="nothing-found" className="size-14" />
+          <span>
+            Nothing matches{filter.trim() ? <> &ldquo;{filter.trim()}&rdquo;</> : null}
+            {category ? ` in ${category}` : ""}
+            {reading ? ` marked ${READING.find((r) => r.value === reading)!.label.toLowerCase()}` : ""}
+            {colour ? ` in ${colour === "none" ? "bottles with no colour" : colour === "rose" ? "rosé" : colour}` : ""}.
+          </span>
         </p>
       ) : sections ? (
         sections.map((sec, n) => (

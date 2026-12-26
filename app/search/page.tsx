@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyArt } from "@/components/ui/EmptyNote";
 import { fieldPlaceType } from "@/lib/domain/itemFields";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -227,7 +228,10 @@ function Search({ session }: { session: Session }) {
               {shown === null ? (
                 <ItemListSkeleton rows={3} />
               ) : shown.length === 0 ? (
-                <p className="text-mute">Nothing called &ldquo;{q}&rdquo; in a place or on a list. Check the spelling, or add it.</p>
+                <p className="flex items-center gap-3 text-mute">
+                  <EmptyArt name="nothing-found" className="size-14" />
+                  <span>Nothing called &ldquo;{q}&rdquo; in a place or on a list. Check the spelling, or add it.</span>
+                </p>
               ) : (
                 <ItemList>
                   {shown.map((item, i) => (
