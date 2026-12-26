@@ -20,8 +20,9 @@ export function isChristmasTime(now: Date = new Date()): boolean {
   return m === 10 || (m === 11 && now.getDate() <= 26);
 }
 
-/** "41 days to go", "Tomorrow", "Today". */
+/** "41 days to go", "Tomorrow", "Today", and on Boxing Day a kind word instead of a whole year to go. */
 export function countdown(days: number): string {
+  if (days > 300) return "Hope it was a good one";
   if (days === 0) return "It's Christmas Day";
   if (days === 1) return "Christmas is tomorrow";
   return `${days} days to go`;
@@ -74,6 +75,13 @@ export function progressLine(p: PersonPresents, own: boolean): string {
   if (p.ideas === 0) return "No ideas yet";
   const parts = [p.yours > 0 ? `You're getting ${p.yours}` : null, `${p.ideas - p.taken} of ${p.ideas} still free`];
   return parts.filter(Boolean).join(" · ");
+}
+
+/** 27 December to Twelfth Night: Lists leads with putting Christmas away instead of nothing at all. */
+export function isPackingAway(now: Date = new Date()): boolean {
+  const m = now.getMonth(),
+    d = now.getDate();
+  return (m === 11 && d >= 27) || (m === 0 && d <= 6);
 }
 
 /** From 1 to 26 December Home gives Christmas a card of its own, instead of one line. */

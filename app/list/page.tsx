@@ -310,7 +310,7 @@ function Row({
         <span
           className={`grid size-7 place-items-center rounded-full border-2 transition ${bought ? "border-go bg-go text-on-go" : "border-line text-transparent hover:border-leaf"}`}
         >
-          <IconCheck className="size-4" />
+          <IconCheck className={`size-4 ${bought ? "draw" : ""}`} />
         </span>
       </button>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-1">

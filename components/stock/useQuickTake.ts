@@ -30,21 +30,28 @@ export function tookOutMessage(before: StockItem, after: StockItem, amount: numb
  */
 export function useQuickTake(announce: (message: string, movementId: string | null) => void, afterChange: () => void) {
   const [taking, setTaking] = useState<string | null>(null);
+  /** The row whose last one was just used, sliding away before the list reloads without it. */
+  const [leaving, setLeaving] = useState<string | null>(null);
   const takeOne = useCallback(
     async (item: StockItem) => {
       if (taking) return;
       setTaking(item.id);
       try {
         const { item: after, movementId } = await takeOut(item, 1);
-        afterChange();
         announce(tookOutMessage(item, after, 1), movementId);
+        if (after.quantity <= 0) {
+          setLeaving(item.id);
+          await new Promise((r) => setTimeout(r, 260));
+        }
+        afterChange();
       } catch (e) {
         announce(friendlyError(e), null);
       } finally {
         setTaking(null);
+        setLeaving(null);
       }
     },
     [taking, announce, afterChange],
   );
-  return { taking, takeOne };
+  return { taking, takeOne, leaving };
 }

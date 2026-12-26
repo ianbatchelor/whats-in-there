@@ -21,10 +21,10 @@ import { isLongLent } from "@/lib/domain/lending";
 import type { StockItem } from "@/lib/domain/stock";
 import { Notice } from "@/components/ui/Notice";
 import { ListSettingsSheet } from "@/components/lists/ListSettingsSheet";
-import { ChristmasFeature, HouseholdCards, ListSection, ShoppingRow, type HouseholdCardData, type ListRowData } from "@/components/lists/ListsLayout";
+import { ChristmasFeature, HouseholdCards, SeasonFeature, ListSection, ShoppingRow, type HouseholdCardData, type ListRowData } from "@/components/lists/ListsLayout";
 import { createList, setListPeople, loadEntries, loadLists, loadPeople } from "@/lib/ownLists";
 import { shortNames } from "@/lib/domain/access";
-import { daysToChristmas, isChristmasTime } from "@/lib/domain/christmas";
+import { daysToChristmas, isChristmasTime, isPackingAway } from "@/lib/domain/christmas";
 import { listCaption, listsForTab, splitEntries, type ListEntry, type ListPerson, type OwnList } from "@/lib/domain/ownLists";
 import { supabase } from "@/lib/supabase/client";
 import { listCategory, seasonArt } from "@/lib/domain/listArt";
@@ -244,6 +244,10 @@ function Lists({ session }: { session: Session }) {
   const others = members.filter((m) => m.userId !== session.user.id && m.role !== "family").map((m) => m.displayName);
   const family = members.filter((m) => m.role === "family").map((m) => m.displayName);
 
+  const christmas = isChristmasTime();
+  const packingAway = isPackingAway();
+  const seasonCard = cards.find((c) => c.href === "/season/") ?? null;
+
   const anyOwn = homeRows.length + familyRows.length + groupRows.length + mineRows.length > 0;
 
   return (
@@ -259,10 +263,10 @@ function Lists({ session }: { session: Session }) {
         <>
           {current ? (
             <div className="-mt-1 flex flex-col gap-2.5">
-              {/* From November to Boxing Day, Christmas leads; the rest of the year Shopping moves up. */}
-              {isChristmasTime() ? <ChristmasFeature days={daysToChristmas()} /> : null}
+              {/* November to Boxing Day Christmas leads, then putting it away until Twelfth Night; the rest of the year, the season's jobs. */}
+              {christmas || packingAway ? <ChristmasFeature days={daysToChristmas()} after={packingAway} /> : seasonCard ? <SeasonFeature card={seasonCard} /> : null}
               <ShoppingRow count={toBuy?.length ?? null} />
-              <HouseholdCards cards={cards} label={`Everyone in ${current.name}`} />
+              <HouseholdCards cards={christmas || packingAway ? cards : cards.filter((c) => c !== seasonCard)} label={`Everyone in ${current.name}`} />
             </div>
           ) : null}
           {anyOwn ? (

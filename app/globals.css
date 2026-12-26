@@ -126,6 +126,12 @@
   clip-path: polygon(1% 6%, 99% 0, 100% 50%, 98% 100%, 0 94%, 2% 50%);
 }
 
+/* At night the place photos sit back into the dark page instead of shining out of it. On a wrapper,
+   because the photo itself animates its own filter as it opens. */
+:root[data-theme="dark"] .photo-dim {
+  filter: brightness(0.8) saturate(0.92);
+}
+
 /* Gentle entrance for lists and new rows. */
 @keyframes rise {
   from {
@@ -181,6 +187,54 @@
   animation: scan-sweep 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
+/* A count that just changed drops into place, so you can see the tap landed. */
+@keyframes tick {
+  from {
+    opacity: 0;
+    transform: translateY(-45%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.tick {
+  animation: tick 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* The last one used: the row slides away before the list closes up. */
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+.leave {
+  animation: leave 0.26s cubic-bezier(0.4, 0, 1, 1) both;
+  pointer-events: none;
+}
+
+/* A tick that draws itself on, for shopping and list lines. */
+@keyframes draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+.draw path {
+  stroke-dasharray: 24;
+  animation: draw 0.32s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+
+/* Opening a place: its card's photo grows into the page's header (see lib/viewTransition.ts). */
+::view-transition-group(place-photo) {
+  animation-duration: 0.42s;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.25s;
+}
+
 /* Cards that lift a little under the finger or pointer. */
 .lift {
   box-shadow: var(--shadow-card);
@@ -204,6 +258,11 @@
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 

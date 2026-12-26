@@ -203,8 +203,11 @@ export function ItemRow({
   keep = false,
   placeType,
   onReturn,
+  leaving = false,
 }: {
   item: StockItem;
+  /** The last one was just used: the row slides away while the list reloads. */
+  leaving?: boolean;
   place?: string;
   /** The kind of place it's in, so books on a bookshelf can show their cover. */
   placeType?: LocationType;
@@ -222,6 +225,13 @@ export function ItemRow({
   onReturn?: (item: StockItem) => void;
 }) {
   const qty = roundQty(item.quantity);
+  // Only a count that changed while you watched drops into place, not every row on first load.
+  const [shownQty, setShownQty] = useState(qty);
+  const [changed, setChanged] = useState(false);
+  if (shownQty !== qty) {
+    setShownQty(qty);
+    setChanged(true);
+  }
   const status = itemStatus(item);
   const wine = isWine(item, placeType);
   const title = itemTitle(item, placeType);
@@ -238,7 +248,7 @@ export function ItemRow({
   const brandFirst = !!q && !item.productName.toLowerCase().includes(q) && !!item.brand?.toLowerCase().includes(q);
   const context = wine && !brandFirst ? [wineLine(item), place].filter(Boolean).join(" · ") : itemContext(item, place, brandFirst);
   return (
-    <li className="rise flex items-center" style={{ animationDelay: `${Math.min(index, 8) * 30}ms` }}>
+    <li className={`${leaving ? "leave" : "rise"} flex items-center`} style={leaving ? undefined : { animationDelay: `${Math.min(index, 8) * 30}ms` }}>
       <button
         onClick={() => onOpen(item)}
         className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pr-2 pl-3.5 text-left transition hover:bg-sunk/70 active:bg-sunk"
@@ -273,7 +283,7 @@ export function ItemRow({
         </span>
         {showQty ? (
           <span className="min-w-9 shrink-0 text-right leading-tight lg:w-20">
-            <span className="block text-[15px] font-semibold tabular-nums">{isCounted(item.unit) ? qty : formatQuantity(qty, item.unit)}</span>
+            <span key={qty} className={`block text-[15px] font-semibold tabular-nums ${changed ? "tick" : ""}`}>{isCounted(item.unit) ? qty : formatQuantity(qty, item.unit)}</span>
             {wine ? (
               <span className="block text-[12px] text-mute">{qty === 1 ? "bottle" : "bottles"}</span>
             ) : isCounted(item.unit) ? (
