@@ -24,6 +24,7 @@ import {
   savePrefs,
   sendTest,
   setFollow,
+  settingsHint,
   type NotifyPrefs,
   type Permission,
 } from "@/lib/notifications";
@@ -173,9 +174,9 @@ function Notifications({ session }: { session: Session }) {
       ) : (
         <>
           {!native ? (
-            <Notice tone="info">Notifications arrive in the iPhone app. Choices you make here are saved for it.</Notice>
+            <Notice tone="info">Notifications arrive in the iPhone and Android apps. Choices you make here are saved for them.</Notice>
           ) : perm === "denied" ? (
-            <Notice tone="info">Notifications are switched off for this app. Turn them on in your iPhone&apos;s Settings, then Notifications, then See What&apos;s in Here.</Notice>
+            <Notice tone="info">Notifications are switched off for this app. {settingsHint()}</Notice>
           ) : perm === "prompt" ? (
             <div className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4 shadow-[var(--shadow-card)]">
               <p className="text-[15px]">Let this phone show notifications, so you hear when someone adds a present idea.</p>

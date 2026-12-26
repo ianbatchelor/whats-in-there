@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy · See What's in Here" };
 
 export default function PrivacyPage() {
   return (
-    <DocPage title="Privacy" updated="15 November 2026">
+    <DocPage title="Privacy" updated="12 December 2026">
       <p>
         See What&apos;s in Here helps you keep track of what you have and where it is. This page explains, in plain English, what
         the app stores, who can see it, and which other companies help run it. There are no ads, no tracking across other apps or
@@ -122,11 +122,11 @@ export default function PrivacyPage() {
 
       <h2>Phone notifications</h2>
       <p>
-        If you turn on notifications in the iPhone app, we store your phone&apos;s notification address (a code from Apple), which
+        If you turn on notifications in the iPhone or Android app, we store your phone&apos;s notification address (a code from Apple or Google), which
         lists and places you&apos;ve chosen to hear about, and your quiet hours and time zone. When someone adds to one of those
         lists or places, or takes something out of a place, we keep a short note of what changed until it&apos;s sent, then delete
         it after a week. Morning reminders use the dates already saved with your things. The message (who changed what, and in
-        which list or place) goes through <b>Apple&apos;s push notification service</b> to your phone. It&apos;s used only to send the notifications
+        which list or place) goes through <b>Apple&apos;s push notification service</b> (iPhone) or <b>Google&apos;s Firebase Cloud Messaging</b> (Android) to your phone. It&apos;s used only to send the notifications
         you asked for. Signing out stops them, and deleting your account deletes all of it.
       </p>
 
@@ -164,16 +164,17 @@ export default function PrivacyPage() {
         <li><b>Anthropic</b> reads photos you choose to scan, as above.</li>
         <li><b>Open Library</b> and <b>Open Food Facts</b> are asked what a scanned barcode is, and Open Library for book covers and book searches, as above.</li>
         <li><b>Resend</b> sends the sign-in code emails.</li>
-        <li><b>Apple</b> delivers phone notifications, if you turn them on.</li>
+        <li><b>Apple</b> (iPhone) and <b>Google</b> (Android) deliver phone notifications, if you turn them on.</li>
         <li><b>Vercel</b> hosts the website.</li>
         <li><b>Cloudflare</b> may check that sign-ins come from a person and not a bot.</li>
       </ul>
       <p>Each of them handles data only to provide their service to us.</p>
 
-      <h2>Keeping and deleting your data</h2>
+      <h2 id="delete">Keeping and deleting your data</h2>
       <p>
-        We keep your data while you have an account. You can delete your account at any time in the app: open <b>People</b>,
-        then <b>Delete my account</b>. That deletes your sign-in, your name and every household where you&apos;re the only member,
+        We keep your data while you have an account. You can delete your account at any time in the app, or on the website at
+        seewhatsinhere.com after signing in: open <b>People</b>, then <b>Delete my account</b>. If you can&apos;t sign in, email{" "}
+        <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> from the address you use and we&apos;ll delete it for you. That deletes your sign-in, your name and every household where you&apos;re the only member,
         with all its places, things and photos. Households you share carry on for the other members; things you added there
         stay, without your name.
       </p>

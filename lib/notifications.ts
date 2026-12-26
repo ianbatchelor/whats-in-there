@@ -7,10 +7,25 @@ import { startingMode, type NotifyKind, type NotifyMode, type Visibility } from 
 export type NotifyPrefs = { paused: boolean; quietFrom: number; quietTo: number; timeZone: string };
 export const DEFAULT_PREFS: NotifyPrefs = { paused: false, quietFrom: 22, quietTo: 8, timeZone: "Europe/London" };
 
-/** Only the iPhone app can show notifications. */
-export const canNotify = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === "ios";
+/** Only the phone apps (iPhone and Android) can show notifications, not the website. */
+export const canNotify = () => Capacitor.isNativePlatform() && ["ios", "android"].includes(Capacitor.getPlatform());
+
+const isAndroid = () => Capacitor.getPlatform() === "android";
+
+/** Android shows a message as a banner only on a channel marked important; the server sends on this one. */
+async function androidChannel(): Promise<void> {
+  if (!isAndroid()) return;
+  await PushNotifications.createChannel({ id: "updates", name: "Lists and places", description: "Changes to lists and places you follow, and things to use up", importance: 4, visibility: 1, sound: "default" });
+}
 
 export type Permission = "granted" | "denied" | "prompt";
+
+/** Where to switch notifications back on, in this phone's own Settings. */
+export function settingsHint(): string {
+  return isAndroid()
+    ? "Turn them on in your phone's Settings, then Apps, then See What's in Here, then Notifications."
+    : "Turn them on in your iPhone's Settings, then Notifications, then See What's in Here.";
+}
 
 export async function permission(): Promise<Permission> {
   if (!canNotify()) return "denied";
@@ -18,8 +33,9 @@ export async function permission(): Promise<Permission> {
   return receive === "granted" ? "granted" : receive === "denied" ? "denied" : "prompt";
 }
 
-/** Asks Apple for this phone's address and keeps it against whoever is signed in. */
-function register(): Promise<void> {
+/** Asks Apple (or Google, on Android) for this phone's address and keeps it against whoever is signed in. */
+async function register(): Promise<void> {
+  await androidChannel();
   return new Promise((resolve, reject) => {
     let done = false;
     const finish = (fn: () => void) => {
@@ -33,7 +49,7 @@ function register(): Promise<void> {
       finish(() => {
         writeLocal(KEYS.pushToken, value);
         supabase()
-          .rpc("register_push_device", { p_token: value })
+          .rpc("register_push_device", isAndroid() ? { p_token: value, p_platform: "android" } : { p_token: value })
           .then(({ error }) => (error ? reject(error) : resolve()));
       }),
     );
@@ -55,9 +71,14 @@ export async function askToNotify(): Promise<boolean> {
   return true;
 }
 
-/** On opening the app: if notifications are already allowed, refresh this phone's address. */
+/**
+ * On opening the app: if notifications are already allowed, refresh this phone's address. Android
+ * phones before Android 13 allow notifications without asking, so there we only refresh a phone
+ * that has already been turned on with a bell.
+ */
 export async function refreshDevice(): Promise<void> {
   if (!canNotify() || (await permission()) !== "granted") return;
+  if (isAndroid() && !readLocal(KEYS.pushToken)) return;
   await register();
 }
 
