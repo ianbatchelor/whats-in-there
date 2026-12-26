@@ -57,7 +57,8 @@ function Search({ session }: { session: Session }) {
     return () => {
       active = false;
     };
-  }, [wantLists, current, session.user.id, names, version]);
+    // Not reloaded when stock changes (`version`): lists aren't stock, and that reload ran five queries.
+  }, [wantLists, current, session.user.id, names]);
   const listHits = useMemo(() => (sources ? searchLists(q, sources) : []), [sources, q]);
 
   useEffect(() => {

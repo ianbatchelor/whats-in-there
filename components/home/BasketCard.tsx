@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { loadList, putAway, setPlace } from "@/lib/shopping";
 import { loadKeptPlaces } from "@/lib/stock";
@@ -32,6 +32,7 @@ export function BasketCard({
   const [kept, setKept] = useState<{ name: string; locationId: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
+  const keptAsked = useRef(false);
 
   useEffect(() => {
     let live = true;
@@ -40,10 +41,16 @@ export function BasketCard({
         if (!live) return;
         const b = splitList(items).bought;
         setBought(b);
-        if (b.some((i) => !i.locationId))
+        // Where things were kept before is a long history that barely changes, so it's read once,
+        // not again every time stock changes.
+        if (b.some((i) => !i.locationId) && !keptAsked.current) {
+          keptAsked.current = true;
           loadKeptPlaces()
-            .then((k) => live && setKept(k))
-            .catch(() => {});
+            .then((k) => setKept(k))
+            .catch(() => {
+              keptAsked.current = false;
+            });
+        }
       })
       .catch(() => {});
     return () => {

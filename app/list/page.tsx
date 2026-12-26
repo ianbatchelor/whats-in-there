@@ -1,5 +1,6 @@
 "use client";
 
+import { coalesce } from "@/lib/coalesce";
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { AuthGate } from "@/components/AuthGate";
@@ -58,11 +59,13 @@ function ShoppingList({ session }: { session: Session }) {
   // Someone else ticks something off in the shop: see it straight away.
   useEffect(() => {
     if (!current) return;
+    const reload = coalesce(() => refresh());
     const channel = supabase()
       .channel(`list:${current.householdId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "shopping_items", filter: `household_id=eq.${current.householdId}` }, () => refresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "shopping_items", filter: `household_id=eq.${current.householdId}` }, reload)
       .subscribe();
     return () => {
+      reload.cancel();
       supabase().removeChannel(channel);
     };
   }, [current, refresh]);

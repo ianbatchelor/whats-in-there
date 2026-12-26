@@ -1,5 +1,6 @@
 "use client";
 
+import { coalesce } from "@/lib/coalesce";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -134,13 +135,15 @@ function Lists({ session }: { session: Session }) {
   // Someone at home shares a list, or adds to one: the counts keep up.
   useEffect(() => {
     if (!ready) return;
+    const reload = coalesce(() => loadOwn());
     const channel = supabase()
       .channel(`own-lists:${session.user.id}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "lists" }, () => loadOwn())
-      .on("postgres_changes", { event: "*", schema: "public", table: "list_entries" }, () => loadOwn())
-      .on("postgres_changes", { event: "*", schema: "public", table: "list_members" }, () => loadOwn())
+      .on("postgres_changes", { event: "*", schema: "public", table: "lists" }, reload)
+      .on("postgres_changes", { event: "*", schema: "public", table: "list_entries" }, reload)
+      .on("postgres_changes", { event: "*", schema: "public", table: "list_members" }, reload)
       .subscribe();
     return () => {
+      reload.cancel();
       supabase().removeChannel(channel);
     };
   }, [ready, loadOwn, session.user.id]);

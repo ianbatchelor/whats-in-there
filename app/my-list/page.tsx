@@ -1,5 +1,6 @@
 "use client";
 
+import { coalesce } from "@/lib/coalesce";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Session } from "@supabase/supabase-js";
@@ -63,10 +64,13 @@ function MyList({ session }: { session: Session }) {
   const refresh = useCallback(async () => {
     if (!id) return;
     try {
-      const l = await loadList(id);
+      // All three at once: the entries and people only need the list's id, which is already known.
+      // People only matter on group lists, so a failure there is kept until we know which kind this is.
+      const [l, e, who] = await Promise.all([loadList(id), loadEntries([id]), loadPeople().then((p) => ({ p }), (err: unknown) => ({ err }))]);
+      if (l?.visibility === "group" && "err" in who) throw who.err;
       setList(l);
-      setEntries(l ? await loadEntries([l.id]) : []);
-      setPeople(l?.visibility === "group" ? (await loadPeople()).filter((p) => p.listId === l.id) : []);
+      setEntries(l ? e : []);
+      setPeople(l?.visibility === "group" && "p" in who ? who.p.filter((p) => p.listId === l.id) : []);
     } catch (e) {
       setError(friendlyError(e));
     }
@@ -81,6 +85,7 @@ function MyList({ session }: { session: Session }) {
   // Someone else at home ticks something off, or the owner changes who can see it: see it straight away.
   useEffect(() => {
     if (!id) return;
+    const reload = coalesce(() => refresh());
     const channel = supabase()
       .channel(`own-list:${id}`)
       .on(
@@ -91,12 +96,13 @@ function MyList({ session }: { session: Session }) {
           table: "list_entries",
           filter: `list_id=eq.${id}`,
         },
-        () => refresh(),
+        reload,
       )
-      .on("postgres_changes", { event: "*", schema: "public", table: "lists", filter: `id=eq.${id}` }, () => refresh())
-      .on("postgres_changes", { event: "*", schema: "public", table: "list_members", filter: `list_id=eq.${id}` }, () => refresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "lists", filter: `id=eq.${id}` }, reload)
+      .on("postgres_changes", { event: "*", schema: "public", table: "list_members", filter: `list_id=eq.${id}` }, reload)
       .subscribe();
     return () => {
+      reload.cancel();
       supabase().removeChannel(channel);
     };
   }, [id, refresh]);

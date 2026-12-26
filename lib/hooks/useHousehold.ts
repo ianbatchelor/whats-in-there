@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/supabase/errors";
 import { loadMembers, loadMemberships, loadPlaces, pickCurrent, type Member, type Membership, type Place } from "@/lib/household";
 import { placeLabel } from "@/lib/domain/places";
+import { coalesce } from "@/lib/coalesce";
 
 /**
  * The signed-in person's current household, its members and places, kept live.
@@ -43,10 +44,14 @@ export function useHousehold(session: Session, { optional = false }: { optional?
           if (optional) return setReady(true);
           return router.replace("/welcome/");
         }
+        // Set first, so screens start loading their own lists alongside the places.
         setCurrent(chosen);
-        const [m] = await Promise.all([loadMembers(chosen.householdId), refreshPlaces(chosen.householdId)]);
+        // The first load doesn't bump `version`: screens already load their lists when `current`
+        // arrives, and a bump here made every screen load them a second time on opening.
+        const [m, p] = await Promise.all([loadMembers(chosen.householdId), loadPlaces(chosen.householdId)]);
         if (active) {
           setMembers(m);
+          setPlaces(p);
           setReady(true);
         }
       } catch (e) {
@@ -58,19 +63,18 @@ export function useHousehold(session: Session, { optional = false }: { optional?
     };
   }, [session.user.id, router, refreshPlaces, optional]);
 
-  // Live updates: another household member adds a place or changes stock.
+  // Live updates: another household member adds a place or changes stock. A burst of changes
+  // (twenty things added from one photo) reloads once, not once per thing.
   useEffect(() => {
     if (!current) return;
+    const reload = coalesce(() => refreshPlaces(current.householdId));
     const channel = supabase()
       .channel(`household:${current.householdId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "storage_locations", filter: `household_id=eq.${current.householdId}` }, () =>
-        refreshPlaces(current.householdId),
-      )
-      .on("postgres_changes", { event: "*", schema: "public", table: "stock_items", filter: `household_id=eq.${current.householdId}` }, () =>
-        refreshPlaces(current.householdId),
-      )
+      .on("postgres_changes", { event: "*", schema: "public", table: "storage_locations", filter: `household_id=eq.${current.householdId}` }, reload)
+      .on("postgres_changes", { event: "*", schema: "public", table: "stock_items", filter: `household_id=eq.${current.householdId}` }, reload)
       .subscribe();
     return () => {
+      reload.cancel();
       supabase().removeChannel(channel);
     };
   }, [current, refreshPlaces]);
