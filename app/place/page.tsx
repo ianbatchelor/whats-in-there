@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthGate } from "@/components/AuthGate";
 import { supabase } from "@/lib/supabase/client";
+import { coalesce } from "@/lib/coalesce";
 import { friendlyError } from "@/lib/supabase/errors";
 import { useQueryParam } from "@/lib/hooks/useQueryParam";
 import { loadMembers, loadPlace, loadPlaces, type LocationType, type Member, type Place as PlaceRow } from "@/lib/household";
@@ -166,14 +167,17 @@ function Place({ me }: { me: string }) {
   // Someone else in the household adds or takes something out: refresh this list.
   useEffect(() => {
     if (!place) return;
+    // Bursts of changes (a whole shelf added at once) reload once.
+    const reloadItems = coalesce(() => refresh(place.id));
+    const reloadFamily = coalesce(() =>
+      loadPlaces(place.householdId)
+        .then(setFamily)
+        .catch(() => {}),
+    );
     const channel = supabase()
       .channel(`place:${place.id}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "stock_items", filter: `location_id=eq.${place.id}` }, () => refresh(place.id))
-      .on("postgres_changes", { event: "*", schema: "public", table: "storage_locations", filter: `household_id=eq.${place.householdId}` }, () =>
-        loadPlaces(place.householdId)
-          .then(setFamily)
-          .catch(() => {}),
-      )
+      .on("postgres_changes", { event: "*", schema: "public", table: "stock_items", filter: `location_id=eq.${place.id}` }, reloadItems)
+      .on("postgres_changes", { event: "*", schema: "public", table: "storage_locations", filter: `household_id=eq.${place.householdId}` }, reloadFamily)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "storage_locations", filter: `id=eq.${place.id}` }, async () => {
         const p = await loadPlace(place.id).catch(() => null);
         if (p) setPlace(p);
@@ -181,6 +185,8 @@ function Place({ me }: { me: string }) {
       })
       .subscribe();
     return () => {
+      reloadItems.cancel();
+      reloadFamily.cancel();
       supabase().removeChannel(channel);
     };
   }, [place?.id, refresh]); // eslint-disable-line react-hooks/exhaustive-deps

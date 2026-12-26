@@ -192,9 +192,11 @@ export async function addItem(input: NewItem): Promise<{ item: StockItem; moveme
   });
   if (error) throw error;
   let item = toItem(data as Row);
+  // The undo id is looked up while any wine or book details are saved, rather than after.
+  const movementId = latestMovementId(item.id, "add");
   if (hasWine(input.wine)) item = await setWine(item.id, input.wine);
   if (hasDetails(input.details)) item = await setDetails(item.id, input.details!);
-  return { item, movementId: await latestMovementId(item.id, "add") };
+  return { item, movementId: await movementId };
 }
 
 /**

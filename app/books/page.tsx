@@ -1,5 +1,6 @@
 "use client";
 
+import { coalesce } from "@/lib/coalesce";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { AuthGate } from "@/components/AuthGate";
@@ -101,13 +102,15 @@ function BookWishLists({ session }: { session: Session }) {
   useEffect(() => {
     if (!current) return;
     const filter = `household_id=eq.${current.householdId}`;
+    const reload = coalesce(() => refresh());
     const channel = supabase()
       .channel(`books:${current.householdId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "wish_lists", filter }, () => refresh())
-      .on("postgres_changes", { event: "*", schema: "public", table: "wish_ideas", filter }, () => refresh())
-      .on("postgres_changes", { event: "*", schema: "public", table: "wish_claims", filter }, () => refresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "wish_lists", filter }, reload)
+      .on("postgres_changes", { event: "*", schema: "public", table: "wish_ideas", filter }, reload)
+      .on("postgres_changes", { event: "*", schema: "public", table: "wish_claims", filter }, reload)
       .subscribe();
     return () => {
+      reload.cancel();
       supabase().removeChannel(channel);
     };
   }, [current, refresh]);
