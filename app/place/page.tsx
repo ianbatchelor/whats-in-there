@@ -244,6 +244,10 @@ function Place({ me }: { me: string }) {
     };
   }, [boxKey]);
 
+  // "Added by" is only worth a column once someone else has added something here, and you are "you".
+  const othersAdded = !!items?.some((i) => i.addedBy && i.addedBy !== me);
+  const addedBy = (item: StockItem) =>
+    othersAdded ? (item.addedBy === me ? "You" : (item.addedBy && names.get(item.addedBy)) || "") : undefined;
   // Guests don't see the household's member list, so names for "added by" come from the things themselves.
   const unknownAdders = guest && items ? [...new Set(items.map((i) => i.addedBy).filter((a): a is string => !!a && !names.has(a)))].join(",") : "";
   useEffect(() => {
@@ -497,6 +501,19 @@ function Place({ me }: { me: string }) {
           {/* Reading and kind of book (or coat, or box) share one row of chips, so the things come up sooner. */}
           {readingCounts.length > 0 || (categories.length > 1 && !isWineRack) ? (
             <div className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filter">
+              {/* "All" first, as on Home, so the chosen chip isn't the one cut off at the edge. */}
+              <button
+                onClick={() => {
+                  setReading(null);
+                  setCategory(null);
+                }}
+                aria-pressed={!reading && !category}
+                className={`min-h-9 shrink-0 rounded-full border px-3.5 text-[13px] font-semibold transition ${
+                  !reading && !category ? "border-go bg-go text-on-go" : "border-line bg-card text-fg/80 hover:text-fg"
+                }`}
+              >
+                All <span className={!reading && !category ? "opacity-80" : "text-mute"}>{count}</span>
+              </button>
               {readingCounts.map((r) => {
                 const on = reading === r.value;
                 return (
@@ -515,18 +532,18 @@ function Place({ me }: { me: string }) {
               {readingCounts.length > 0 && categories.length > 1 && !isWineRack ? <span className="mx-1 h-6 w-px shrink-0 bg-line" aria-hidden="true" /> : null}
               {categories.length > 1 && !isWineRack ? (
                 <>
-                  {[null, ...categories].map((c) => {
+                  {categories.map((c) => {
                     const on = category === c;
                     return (
                       <button
-                        key={c ?? "all"}
-                        onClick={() => setCategory(c)}
+                        key={c}
+                        onClick={() => setCategory(on ? null : c)}
                         aria-pressed={on}
-                        className={`min-h-9 shrink-0 rounded-full px-3.5 text-[13px] font-semibold transition ${
-                          on ? "bg-go text-on-go" : "bg-sunk text-fg/80 hover:text-fg"
+                        className={`min-h-9 shrink-0 rounded-full border px-3.5 text-[13px] font-semibold transition ${
+                          on ? "border-go bg-go text-on-go" : "border-line bg-card text-fg/80 hover:text-fg"
                         }`}
                       >
-                        {c ?? "All"} <span className={on ? "opacity-80" : "text-mute"}>{c ? catCount(c) : count}</span>
+                        {c} <span className={on ? "opacity-80" : "text-mute"}>{catCount(c)}</span>
                       </button>
                     );
                   })}
@@ -614,7 +631,7 @@ function Place({ me }: { me: string }) {
                     item={item}
                     keep={keep}
                     placeType={place.type}
-                    addedBy={(item.addedBy && names.get(item.addedBy)) || ""}
+                    addedBy={addedBy(item)}
                     onOpen={setOpen}
                     onTakeOne={takeOne}
                     taking={taking === item.id}
@@ -655,7 +672,7 @@ function Place({ me }: { me: string }) {
                   keep={keep}
                   placeType={place.type}
                   highlight={filter}
-                  addedBy={(item.addedBy && names.get(item.addedBy)) || ""}
+                  addedBy={addedBy(item)}
                   onOpen={setOpen}
                   onTakeOne={takeOne}
                   taking={taking === item.id}

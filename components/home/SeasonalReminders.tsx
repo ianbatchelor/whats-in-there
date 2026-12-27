@@ -87,6 +87,11 @@ export function useSeasonal(householdId: string | undefined, places: Place[] | n
         ].sort((a, b) => a.until.localeCompare(b.until))
       : null;
 
+  // This season's jobs already ticked off, so the Season page can say so rather than list them as if still to do.
+  const doneTitles = new Set([
+    ...(done ? due.filter((r) => done.has(doneKey(r)) || hidden.has(doneKey(r))).map((r) => r.title) : []),
+    ...(listJobs ?? []).filter((j) => hidden.has(j.id) || jobState(j, today, southern) === "done").map((j) => j.text),
+  ]);
   const year = jobsBySeason(typeList, southern);
   const ownYear: Record<string, ListJob[]> = { Spring: [], Summer: [], Autumn: [], Winter: [] };
   for (const j of listJobs ?? []) {
@@ -162,6 +167,7 @@ export function useSeasonal(householdId: string | undefined, places: Place[] | n
     season: seasonName(today, southern),
     year,
     ownYear,
+    doneTitles,
     tick,
     tickOwn,
     notNow,

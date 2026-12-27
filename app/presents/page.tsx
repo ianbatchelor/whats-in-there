@@ -227,7 +227,8 @@ function PresentIdeas({ session }: { session: Session }) {
     <AppShell>
       <PageHeader
         title="Present ideas"
-        back={{ href: "/lists/", label: "Lists" }} art="/lists/present-ideas.webp"
+        // No header picture: the wish-list card below is already wrapped like a present.
+        back={{ href: "/lists/", label: "Lists" }}
         sub={
           current?.role === "family"
             ? `${current.name}: everyone's wish list in one place. You're here as family.`

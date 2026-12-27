@@ -173,19 +173,21 @@ function Search({ session }: { session: Session }) {
           {places && places.length > 0 ? (
             <section className="flex flex-col gap-2.5" aria-labelledby="browse-h">
               <SectionLabel id="browse-h">Or look in a place</SectionLabel>
-              <div className="flex flex-wrap gap-1.5">
+              {/* Two even columns on a phone, so no place ends up alone on a line. */}
+              <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
                 {places
                   .filter((p) => !p.parentId)
                   .map((p) => (
                     <Link
                       key={p.id}
                       href={`/place/?id=${p.id}`}
-                      className="flex min-h-9 items-center gap-2 rounded-full border border-line bg-card py-1 pr-3.5 pl-1 text-[14px] font-medium hover:bg-sunk"
+                      className="flex min-h-9 min-w-0 items-center gap-2 rounded-[1.15rem] border border-line bg-card py-1 pr-3 pl-1 text-[14px] leading-tight font-medium hover:bg-sunk"
                     >
-                      <span className="size-7 overflow-hidden rounded-full">
+                      <span className="size-7 shrink-0 overflow-hidden rounded-full">
                         <PlacePhoto type={p.type} imagePath={p.imagePath} />
                       </span>
-                      {p.name}
+                      {/* Long names wrap inside the chip rather than being cut short. */}
+                      <span className="min-w-0 break-words">{p.name}</span>
                     </Link>
                   ))}
               </div>
@@ -243,7 +245,7 @@ function Search({ session }: { session: Session }) {
                       placeType={placeById.get(item.locationId)?.type}
                       keep={keptIn(item)}
                       highlight={q}
-                      addedBy={(item.addedBy && names.get(item.addedBy)) || ""}
+                      addedBy={names.size > 1 ? (item.addedBy === session.user.id ? "You" : (item.addedBy && names.get(item.addedBy)) || "") : undefined}
                       onOpen={(it) => {
                         remember();
                         setOpen(it);

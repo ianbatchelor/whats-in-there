@@ -8,16 +8,20 @@ export type ItemKind =
 
 const WORDS: [ItemKind, RegExp][] = [
   ["wine", /\b(wine|rioja|merlot|malbec|shiraz|chardonnay|sauvignon|pinot|prosecco|champagne|cava|port|whisky|whiskey|gin|vodka|rum|beer|lager|ale|cider)\b/],
-  ["frozen", /\b(ice cream|ice lolly|lollies|sorbet|ice cubes?|frozen)\b/],
+  // The frozen picture is a bag of peas, so it's for frozen veg; ice cream is a pot, like yoghurt.
+  ["frozen", /\b(frozen (peas|veg|vegetables|sweetcorn)|peas|petits pois|sweetcorn|mixed veg|ice cubes?)\b/],
+  ["dairy", /\b(ice cream|gelato|sorbet|frozen yoghurt)\b/],
   ["fish", /\b(fish|salmon|cod|haddock|tuna|prawns?|mackerel|trout|sea bass|scampi|fish fingers?)\b/],
   // Before meat, so "mince pies" aren't mince.
   ["bakery", /\b(mince pies?|(christmas|sticky toffee|bread and butter) (pudding|cake)|stollen|panettone|yule logs?|gingerbread|biscuits?|scones?|brownies?|cookies?)\b/],
+  // Cooked dishes before meat, so a chicken curry is a tub of food, not a raw joint.
+  ["tin", /\b(curry|curries|lasagne|stew|chilli|casserole|bolognese|soup|leftovers?|ready meals?|risotto|tagine|dhal|pie filling|stir fry)\b/],
   ["meat", /\b(beef|mince|steak|chicken|pork|lamb|bacon|sausages?|ham|turkey|duck|burgers?|meatballs?|gammon|chorizo|ribs)\b/],
   ["egg", /\b(eggs?)\b/],
   ["cheese", /\b(cheese|cheddar|brie|feta|mozzarella|parmesan|halloumi|stilton|camembert|gouda|edam)\b/],
   ["dairy", /\b(milk|yoghurt|yogurt|butter|cream|custard)\b/],
   ["bakery", /\b(bread|loaf|rolls?|baguette|bagels?|croissants?|pastry|pizza|pie|cake|muffins?|crumpets?|wraps?|naan|pitta)\b/],
-  ["veg", /\b(peas|beans|carrots?|broccoli|spinach|sweetcorn|corn|potato(es)?|chips|onions?|peppers?|tomato(es)?|berries|strawberr(y|ies)|raspberr(y|ies)|blueberr(y|ies)|apples?|bananas?|fruit|veg|vegetables?|salad|lettuce|herbs?|mushrooms?|garlic|lemons?)\b/],
+  ["veg", /\b(beans|carrots?|broccoli|spinach|sweetcorn|corn|potato(es)?|chips|onions?|peppers?|tomato(es)?|\w*berr(y|ies)|apples?|bananas?|fruit|veg|vegetables?|salad|lettuce|herbs?|mushrooms?|garlic|lemons?)\b/],
   ["drink", /\b(juice|squash|water|cola|lemonade|tea|coffee|smoothie)\b/],
   ["tin", /\b(tin|tins|tinned|can|cans|jar|jars|sauce|soup|rice|pasta|flour|sugar|oil|vinegar|honey|jam|cereal|oats|lentils|chickpeas|stock|spice|spices|noodles|curry|lasagne|stew|chilli|casserole|bolognese|leftovers?)\b/],
   ["clothes", /\b(tops|t-shirts?|knitwear|cardigans?|hoodies?|sweatshirts?|blouses?|skirts?|shorts|nightwear|pyjamas|sportswear|underwear|blazers?|sandals|heels|belts?|ties|bags?|coats?|jackets?|jumpers?|shirts?|trousers|jeans|dress(es)?|shoes|boots|trainers|scarf|scarves|hats?|gloves|socks|suits?|wellies|bedding|duvet|blankets?|towels?|pillows?|curtains?)\b/],

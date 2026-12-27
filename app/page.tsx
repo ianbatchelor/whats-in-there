@@ -175,7 +175,8 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
       place={placeById.get(item.locationId)?.name}
       placeType={placeById.get(item.locationId)?.type}
       keep={keptIn(item)}
-      addedBy={item.addedBy ? who(item.addedBy) : ""}
+      // Only worth a column when someone else at home could have added it.
+      addedBy={names.size > 1 ? (item.addedBy ? who(item.addedBy) : "") : undefined}
       onOpen={setOpen}
       onTakeOne={takeOne}
       taking={taking === item.id}
@@ -285,7 +286,7 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
               href="/help/"
               aria-label="Help"
               title="Help"
-              className="grid size-[34px] place-items-center rounded-full border border-line bg-card font-display text-[15px] font-bold text-leaf transition hover:bg-sunk"
+              className="grid size-[34px] place-items-center rounded-full border border-line bg-card font-display text-[15px] font-bold text-leaf transition hover:bg-sunk sm:hidden"
             >
               ?
             </Link>
@@ -298,7 +299,9 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
             </Link>
           </div>
         </div>
-        <div className="flex min-h-12 items-center rounded-xl border border-line bg-card text-[15px] text-mute sm:w-80">
+        {/* On wide screens Help sits beside the search box, so it doesn't float in the middle of the greeting row. */}
+        <div className="flex items-center gap-2.5">
+        <div className="flex min-h-12 flex-1 items-center rounded-xl border border-line bg-card text-[15px] text-mute sm:w-80 sm:flex-none">
           <Link href="/search/" className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-l-xl pl-4 transition hover:text-fg">
             <IconSearch className="size-5 shrink-0" />
             <span className="truncate">{total > 0 ? `Search ${countThings(total)}` : "Search everything you have"}</span>
@@ -310,6 +313,15 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
             className="mr-1 grid size-10 shrink-0 place-items-center rounded-lg text-leaf transition hover:bg-sunk"
           >
             <IconScan className="size-5" />
+          </Link>
+        </div>
+          <Link
+            href="/help/"
+            aria-label="Help"
+            title="Help"
+            className="hidden size-12 shrink-0 place-items-center rounded-xl border border-line bg-card font-display text-[16px] font-bold text-leaf transition hover:bg-sunk sm:grid"
+          >
+            ?
           </Link>
         </div>
       </header>

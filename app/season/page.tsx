@@ -69,9 +69,13 @@ function Season({ session }: { session: Session }) {
                     {s}
                     {now ? <span className="ml-2 rounded-full bg-card/70 px-2 py-0.5 align-[1px] text-[11.5px] font-bold text-forest">Now</span> : null}
                   </h3>
-                  <p className="text-[13.5px] leading-snug text-fg/75">
-                    {jobs.length === 0 ? "Nothing yet" : jobs.join(" · ")}
-                  </p>
+                  {now && seasonal.shown ? (
+                    // This season's card says which jobs are still to do and which are ticked, so it never
+                    // lists a job that the "All done for now" note above has already cleared.
+                    <NowJobs jobs={jobs} open={new Set(seasonal.shown.map((j) => j.title))} done={seasonal.doneTitles} />
+                  ) : (
+                    <p className="text-[13.5px] leading-snug text-fg/75">{jobs.length === 0 ? "Nothing yet" : jobs.join(" · ")}</p>
+                  )}
                 </li>
               );
             })}
@@ -94,5 +98,25 @@ function Season({ session }: { session: Session }) {
       ) : null}
       <Toast toast={toast} onDone={() => setToast(null)} />
     </AppShell>
+  );
+}
+
+function NowJobs({ jobs, open, done: ticked }: { jobs: string[]; open: Set<string>; done: Set<string> }) {
+  if (jobs.length === 0) return <p className="text-[13.5px] leading-snug text-fg/75">Nothing yet</p>;
+  const todo = jobs.filter((j) => open.has(j));
+  const done = jobs.filter((j) => !open.has(j) && ticked.has(j));
+  // Not due yet this season (or hidden for a week): they come back on their own.
+  const later = jobs.filter((j) => !open.has(j) && !ticked.has(j));
+  return (
+    <span className="flex flex-col gap-0.5 text-[13.5px] leading-snug text-fg/75">
+      {todo.length > 0 ? <span>To do: {todo.join(" · ")}</span> : null}
+      {later.length > 0 ? <span>Later: {later.join(" · ")}</span> : null}
+      {done.length > 0 ? (
+        <span>
+          <IconCheck className="mr-1 inline size-3.5 align-[-2px] text-ok" aria-hidden="true" />
+          Done: {done.join(" · ")}
+        </span>
+      ) : null}
+    </span>
   );
 }

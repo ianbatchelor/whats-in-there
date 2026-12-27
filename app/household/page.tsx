@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Field } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
-import { IconCheck, IconChevronRight, IconCopy, IconMore, IconPlay } from "@/components/ui/icons";
+import { IconCheck, IconChevronRight, IconCopy, IconMore, IconPencil, IconPlay } from "@/components/ui/icons";
 import Link from "next/link";
 import { DeleteAccountSheet } from "@/components/account/DeleteAccountSheet";
 import { YourName } from "@/components/account/YourName";
@@ -359,9 +359,13 @@ function Household({ session }: { session: Session }) {
         sub={<>{atHome.length === 1 ? "Just you at home" : `${atHome.length} people at home`}{family.length ? ` and ${family.length} family` : ""} · you&apos;re {isOwner ? "an owner" : "a member"}</>}
         action={
           isOwner ? (
-            <Button variant="ghost" className="min-h-10! px-4!" onClick={() => { setNewName(current.name); setRenaming(true); }}>
-              Rename
-            </Button>
+            <button
+              onClick={() => { setNewName(current.name); setRenaming(true); }}
+              aria-label="Rename household"
+              className="mb-1 grid size-11 shrink-0 place-items-center rounded-full border border-line bg-card text-leaf shadow-[var(--shadow-card)] transition hover:bg-sunk"
+            >
+              <IconPencil className="size-[18px]" />
+            </button>
           ) : null
         }
       />
@@ -370,7 +374,8 @@ function Household({ session }: { session: Session }) {
 
 
       <section aria-labelledby="people-h" className="flex flex-col gap-2.5">
-        <SectionLabel id="people-h">At home · sees everything</SectionLabel>
+        <SectionLabel id="people-h">At home</SectionLabel>
+        <p className="-mt-1.5 px-1 text-[13.5px] leading-snug text-mute">Everyone here sees every place and list.</p>
         <ul className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-card shadow-[var(--shadow-card)]">
           {atHome.map(personRow)}
         </ul>
@@ -416,7 +421,8 @@ function Household({ session }: { session: Session }) {
       ) : null}
       {isOwner ? (
         <section aria-labelledby="invite-h" className="flex flex-col gap-2.5">
-          <SectionLabel id="invite-h">Invite someone</SectionLabel>
+          {/* The button already says "Invite someone"; the heading is only needed above a link or a note. */}
+          <SectionLabel id="invite-h" className={trial || link ? undefined : "sr-only"}>Invite someone</SectionLabel>
           {trial ? (
             <p className="rounded-[var(--radius-card)] border border-line bg-card p-4 text-[15px] text-mute shadow-[var(--shadow-card)]">
               To invite someone, add your email first, under <a href="#account-h" className="font-semibold text-leaf">Your account</a> below.

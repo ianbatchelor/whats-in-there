@@ -144,14 +144,13 @@ function Body({
     setBusy(true);
     try {
       const { item: after, movementId } = await takeOut(item, chosen, thrown);
+      // Ticked "Add it to the shopping list": on the list for next time. The take-out stands either way.
+      if (canList && rebuy && !listed) await addToList(householdId!, fromStock(item)).catch(() => {});
       if (thrown) {
-        if (canList && rebuy && !listed && roundQty(chosen) === qty) await addToList(householdId!, fromStock(item)).catch(() => {});
         onChanged(`Threw away ${roundQty(chosen) === qty ? item.productName : `${formatQuantity(chosen, item.unit)} of ${item.productName}`}`, movementId);
         onClose();
         return;
       }
-      // Used the last of it: on the list for next time, if asked. The take-out stands either way.
-      if (canList && rebuy && !listed && roundQty(chosen) === qty) await addToList(householdId!, fromStock(item)).catch(() => {});
       onTaken(item, after, chosen, movementId);
       // A bottle opened: ask how it was before closing. Taking out several at once (a case given away) doesn't ask.
       if (wine && householdId && chosen === 1) {
@@ -168,12 +167,12 @@ function Body({
   }
 
   const addedBy = item.addedBy ? names.get(item.addedBy) : undefined;
-  // Taking the last of it offers "Add it to the shopping list" as a tick box, so the button would say it twice.
-  const rebuyBox = all && canList && !listed && !wine;
-  const listButton = canList && (!rebuyBox || listed);
-  // Food that's past its date, or close to it, may well go in the bin rather than be eaten.
-  const tone = itemStatus(item)?.tone;
-  const mayBin = !keep && !wine && !item.lentTo && (tone === "late" || tone === "soon");
+  // Things that get used up offer "Add it to the shopping list" as a tick box beside Used it / Threw it away,
+  // the same whether it's one pack or some of four portions. Wine keeps its own button.
+  const rebuyBox = canList && !listed && !wine;
+  const listButton = canList && wine;
+  // Anything that gets used up can also end in the bin, whatever its date.
+  const mayBin = !keep && !wine && !item.lentTo;
 
   async function addToShopping() {
     setError(null);
@@ -346,7 +345,7 @@ function Body({
           </div>
 
           <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-line bg-card p-4">
-            <p className="text-sm font-bold">{wine ? (single ? "Opening the last bottle?" : "Opening a bottle?") : keep ? "Not keeping it any more?" : single ? "Used it up?" : "How much are you taking?"}</p>
+            <p className="text-sm font-bold">{wine ? (single ? "Opening the last bottle?" : "Opening a bottle?") : keep ? "Not keeping it any more?" : single ? "Used it up?" : "How much is gone?"}</p>
             {counted ? (
               qty > step ? (
                 <Stepper value={count} min={step} max={qty} step={step} onChange={setCount} label="Amount to take out" />
@@ -379,11 +378,14 @@ function Body({
                       ? "Used it"
                       : "Take it out"
                     : all
-                      ? "Take out all"
-                      : `Take out ${formatQuantity(amount || 0, item.unit)}`}
+                      ? mayBin
+                        ? "Used it all"
+                        : "Take out all"
+                      : `${mayBin ? "Used" : "Take out"} ${formatQuantity(amount || 0, item.unit)}`}
               </Button>
               {!all ? (
-                <Button variant="ghost" onClick={() => submit(qty)} disabled={busy}>
+                // Chooses everything, so Used it and Threw it away both act on all of it.
+                <Button variant="ghost" onClick={() => (counted ? setCount(qty) : setTyped(String(qty)))} disabled={busy}>
                   All
                 </Button>
               ) : null}
@@ -399,12 +401,14 @@ function Body({
                 Add it to the shopping list
               </label>
             ) : null}
-            {all ? (
+            {all || mayBin ? (
               <p className="text-xs text-mute">
                 {keep
                   ? "Given away, sold or gone? It moves to history. You can undo straight after."
                   : mayBin
-                    ? "Either way it moves to history. You can undo straight after."
+                    ? all
+                      ? "Either way it moves to history. You can undo straight after."
+                      : "You can undo straight after."
                     : "It will move to history as used up. You can undo straight after."}
               </p>
             ) : null}
