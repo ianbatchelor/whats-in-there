@@ -8,7 +8,7 @@ import { canNotify, refreshDevice } from "@/lib/notifications";
 import { KEYS, writeLocal } from "@/lib/storage";
 
 /**
- * In the iPhone app: keeps this phone's notification address up to date for whoever is signed in
+ * In the iPhone and Android apps: keeps this phone's notification address up to date for whoever is signed in
  * (only if they've already allowed notifications; nothing is asked here), and opens the right list
  * when a notification is tapped.
  */

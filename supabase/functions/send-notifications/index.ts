@@ -1,5 +1,5 @@
-// send-notifications: sends phone notifications through Apple (APNs), straight from Supabase. No
-// Firebase or other service in between.
+// send-notifications: sends phone notifications straight from Supabase, through Apple (APNs) for
+// iPhones and Google (Firebase Cloud Messaging) for Android phones.
 //
 // Two ways in:
 //   - pg_cron calls it with the x-cron-secret header (supabase/scripts/notifications-cron.sql): every
@@ -10,13 +10,16 @@
 //   - The "Send me a test" button on the Notifications page calls it signed in, with {"test": true}.
 //     That sends one message to the caller's own phones and nothing else.
 //
-// Secret (Supabase > Edge Functions > Secrets): APNS_KEY, the .p8 file's whole text. The key's id and
+// Secrets (Supabase > Edge Functions > Secrets): APNS_KEY, the .p8 file's whole text, and for Android
+// FCM_SERVICE_ACCOUNT, the Firebase service account .json file's whole text. Without FCM_SERVICE_ACCOUNT,
+// iPhones still get theirs and Android phones are skipped. The key's id and
 // the Apple team aren't secret, so they default here (APNS_KEY_ID, APNS_TEAM_ID override them). The
 // cron secret lives in Vault and is read through notify_cron_secret(). Verify JWT is off: the function
 // checks the cron secret or the caller's sign-in itself.
 
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.118.0";
 import { message, reminder, type Due, type Message, type Reminder } from "./message.ts";
+import { fcmMessage, fcmOutcome, isAppleToken } from "./google.ts";
 
 const TOPIC = Deno.env.get("APNS_TOPIC") ?? "com.seewhatsinhere.app";
 const HOSTS = { production: "api.push.apple.com", sandbox: "api.sandbox.push.apple.com" } as const;
@@ -60,6 +63,45 @@ async function appleToken(): Promise<string> {
   return cached.jwt;
 }
 
+// ---------- Google's sign-in token (RS256 service account), reused for 50 minutes ----------
+
+let googleCached: { token: string; project: string; at: number } | null = null;
+
+async function googleToken(): Promise<{ token: string; project: string } | null> {
+  if (googleCached && Date.now() - googleCached.at < 50 * 60_000) return googleCached;
+  const raw = Deno.env.get("FCM_SERVICE_ACCOUNT") ?? "";
+  if (!raw) return null;
+  const sa = JSON.parse(raw) as { client_email: string; private_key: string; project_id: string };
+  const der = Uint8Array.from(atob(sa.private_key.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "")), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  const now = Math.floor(Date.now() / 1000);
+  const claims = { iss: sa.client_email, scope: "https://www.googleapis.com/auth/firebase.messaging", aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 };
+  const head = `${b64urlText(JSON.stringify({ alg: "RS256", typ: "JWT" }))}.${b64urlText(JSON.stringify(claims))}`;
+  const sig = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(head)));
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${head}.${b64url(sig)}` }),
+  });
+  if (!res.ok) throw new Error(`google_token_${res.status}`);
+  const { access_token } = (await res.json()) as { access_token: string };
+  googleCached = { token: access_token, project: sa.project_id, at: Date.now() };
+  return googleCached;
+}
+
+async function pushAndroid(token: string, m: Message): Promise<"sent" | "gone" | "failed"> {
+  const g = await googleToken();
+  if (!g) return "failed"; // Android not set up yet: leave the phone registered for when it is
+  const res = await fetch(`https://fcm.googleapis.com/v1/projects/${g.project}/messages:send`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${g.token}`, "content-type": "application/json" },
+    body: JSON.stringify(fcmMessage(token, m)),
+  });
+  const out = fcmOutcome(res.status, await res.json().catch(() => null));
+  if (out === "failed") console.error("fcm", res.status);
+  return out;
+}
+
 // ---------- Sending ----------
 
 type Outcome = "sent" | "wrong_env" | "gone" | "failed";
@@ -89,8 +131,16 @@ async function push(env: Env, token: string, m: Message): Promise<Outcome> {
   return "failed";
 }
 
-/** Sends to one phone, finding out which of Apple's two services it belongs to the first time. */
+/** Sends to one phone. For an iPhone, finds out which of Apple's two services it belongs to the first time. */
 async function sendTo(admin: SupabaseClient, device: { token: string; env: Env | null }, m: Message): Promise<boolean> {
+  if (!isAppleToken(device.token)) {
+    const out = await pushAndroid(device.token, m).catch((e) => {
+      console.error("fcm", e instanceof Error ? e.message : e);
+      return "failed" as const;
+    });
+    if (out === "gone") await admin.from("push_devices").delete().eq("token", device.token);
+    return out === "sent";
+  }
   const order: Env[] = device.env ? [device.env] : ["production", "sandbox"];
   for (const env of order) {
     const out = await push(env, device.token, m);

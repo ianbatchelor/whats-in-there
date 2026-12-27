@@ -176,7 +176,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     body: (
       <>
         <p>
-          In the iPhone app, tap <b>Notify me</b> on someone&apos;s wish list or a shared list, or the bell at the top of a place, to hear when something&apos;s added or taken out.
+          In the iPhone or Android app, tap <b>Notify me</b> on someone&apos;s wish list or a shared list, or the bell at the top of a place, to hear when something&apos;s added or taken out.
           Wish lists and lists shared with family or a group start on; lists you share at home and places start off, so the
           shopping list and the freezer don&apos;t buzz all day. Several things added together come as one message, or choose a
           daily summary at 6 pm. A place you follow also sends a 9 am reminder when something in it needs using soon.

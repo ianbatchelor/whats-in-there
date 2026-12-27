@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Sheet } from "@/components/ui/Sheet";
 import { IconBell, IconBellOff, IconCheck } from "@/components/ui/icons";
-import { askToNotify, canNotify, loadFollow, setFollow } from "@/lib/notifications";
+import { askToNotify, canNotify, loadFollow, setFollow, settingsHint } from "@/lib/notifications";
 import { MODES, PLACE_REMINDER_LINE, hasBell, modeHelp, type NotifyKind, type NotifyMode, type Visibility } from "@/lib/domain/notifications";
 import { friendlyError } from "@/lib/supabase/errors";
 
@@ -52,7 +52,7 @@ export function NotifyBell({
     setNote(null);
     try {
       if (next !== "off" && !(await askToNotify())) {
-        setNote("Notifications are switched off for this app on your iPhone. Turn them on in Settings, then Notifications, then See What's in Here.");
+        setNote(`Notifications are switched off for this app on your phone. ${settingsHint()}`);
         return;
       }
       await setFollow(kind, id, next);
@@ -60,7 +60,7 @@ export function NotifyBell({
       if (next !== "off" && !canNotify()) {
         setNote(
           <>
-            Saved. Notifications arrive on the iPhone app.{" "}
+            Saved. Notifications arrive in the phone app.{" "}
             <Link href="/notifications/" className="font-semibold text-leaf underline underline-offset-2">
               All notifications
             </Link>

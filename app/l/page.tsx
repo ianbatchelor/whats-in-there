@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Capacitor } from "@capacitor/core";
-import { appStoreUrl, isConfigured } from "@/lib/config";
+import { appStoreUrl, isConfigured, playStoreUrl } from "@/lib/config";
 import { useSession } from "@/lib/hooks/useSession";
 import { friendlyError } from "@/lib/supabase/errors";
 import { stickerCodeFrom, stickerRoute } from "@/lib/domain/sticker";
@@ -92,7 +92,9 @@ function signInFor(code: string): string {
  * without the app. It says what the sticker is without saying anything about the place or whose it is.
  */
 function StickerWelcome({ code }: { code: string }) {
-  const store = appStoreUrl();
+  const apple = appStoreUrl();
+  const play = playStoreUrl();
+  const store = apple ?? play;
   return (
     <AuthFrame>
       <div className="flex flex-col gap-3">
@@ -109,9 +111,16 @@ function StickerWelcome({ code }: { code: string }) {
         {store ? (
           <>
             <p className="text-mute">Keep track of everything you have, wherever you store it.</p>
-            <a href={store} className={`${buttonBase} ${buttonStyles.ink}`}>
-              Get it on the App Store
-            </a>
+            {apple ? (
+              <a href={apple} className={`${buttonBase} ${buttonStyles.ink}`}>
+                Get it on the App Store
+              </a>
+            ) : null}
+            {play ? (
+              <a href={play} className={`${buttonBase} ${buttonStyles.ink}`}>
+                Get it on Google Play
+              </a>
+            ) : null}
           </>
         ) : (
           <p className="text-mute">

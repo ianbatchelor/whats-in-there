@@ -31,3 +31,11 @@ describe("App Store link", () => {
     expect(appStoreUrl("6739123456")).toBe("https://apps.apple.com/app/id6739123456");
   });
 });
+
+describe("Google Play link", () => {
+  it("stays off until the app is public on Google Play", async () => {
+    const { playStoreUrl } = await import("@/lib/config");
+    expect(playStoreUrl(false)).toBeNull();
+    expect(playStoreUrl(true)).toBe("https://play.google.com/store/apps/details?id=com.seewhatsinhere.app");
+  });
+});
