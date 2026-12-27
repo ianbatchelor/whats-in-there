@@ -163,7 +163,9 @@ function ShoppingList({ session }: { session: Session }) {
     <AppShell>
       <PageHeader
         title="Shopping list"
-        back={{ href: "/lists/", label: "Lists" }} art="/lists/shopping-basket.webp"
+        back={{ href: "/lists/", label: "Lists" }}
+        // The empty list shows its own basket, so the header's would be the same picture twice.
+        art={items !== null && toBuy.length === 0 ? undefined : "/lists/shopping-basket.webp"}
         sub={current ? `Shared with everyone in ${current.name}. Tick things off as you shop.` : "Tick things off as you shop."}
       />
 
@@ -203,7 +205,7 @@ function ShoppingList({ session }: { session: Session }) {
             <SectionLabel id="buy-h">To buy {toBuy.length > 0 ? <span className="font-semibold text-mute">· {toBuy.length}</span> : null}</SectionLabel>
             {toBuy.length === 0 ? (
               <EmptyNote Icon={IconBasket} art={bought.length > 0 ? "all-done" : "nothing-to-buy"}>
-                {bought.length > 0 ? "That's everything. " : "Nothing to buy. "}Type it above, or tap <b className="text-fg">Add to list</b> on something that&apos;s run out.
+                {bought.length > 0 ? "That's everything. " : "Nothing to buy. "}Type it above, or tick <b className="text-fg">Add it to the shopping list</b> when you use something up.
               </EmptyNote>
             ) : (
               <ul className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-card shadow-[var(--shadow-card)]">

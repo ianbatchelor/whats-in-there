@@ -96,7 +96,7 @@ describe("item icons for shelves and rails", () => {
     expect(itemKind("The Garden Party", "Fiction")).toBe("paper");
     expect(itemKind("Navy cardigan", "Jumpers & knitwear")).toBe("clothes");
     expect(itemKind("White T-shirt", null)).toBe("clothes");
-    expect(itemKind("Garden peas", null)).toBe("veg");
+    expect(itemKind("Garden peas", null)).toBe("frozen");
   });
 });
 

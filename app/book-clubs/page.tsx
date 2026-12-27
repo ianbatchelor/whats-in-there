@@ -76,14 +76,13 @@ function BookClubs({ session }: { session: Session }) {
         title="Book Clubs"
         back={{ href: "/lists/", label: "Lists" }}
         sub="Share books from your shelves with friends, family or neighbours, and see who has what."
-        action={
-          clubs && clubs.length > 0 ? (
-            <Button onClick={() => setStarting(true)} className="min-h-12 px-4">
-              <IconPlus /> Start one
-            </Button>
-          ) : null
-        }
       />
+      {/* Under the intro, not squeezed beside it. */}
+      {clubs && clubs.length > 0 ? (
+        <Button variant="ghost" onClick={() => setStarting(true)} className="w-full">
+          <IconPlus /> Start a Book Club
+        </Button>
+      ) : null}
       {said ? <Notice tone="success">{said.slice(0, 200)}</Notice> : null}
       {error ? <Notice>{error}</Notice> : null}
       <LoansPanel

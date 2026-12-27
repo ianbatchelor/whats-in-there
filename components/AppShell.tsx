@@ -138,9 +138,9 @@ export function AppShell({
 }
 
 /** Title above a section. */
-export function SectionLabel({ children, id }: { children: React.ReactNode; id?: string }) {
+export function SectionLabel({ children, id, className = "" }: { children: React.ReactNode; id?: string; className?: string }) {
   return (
-    <h2 id={id} className="font-serif text-[1.2rem] leading-tight font-semibold tracking-[-0.01em] text-forest">
+    <h2 id={id} className={`${className} font-serif text-[1.2rem] leading-tight font-semibold tracking-[-0.01em] text-forest`}>
       {children}
     </h2>
   );
