@@ -78,6 +78,11 @@ reset role;
 update public.loan_requests set answered_at = now() - interval '31 days' where id = (select v::uuid from tests.vars where k = 'ln_req');
 select public.queue_loan_reminders();
 select public.queue_loan_reminders();
+-- No quiet hours for Gus, so the check below passes at any time of day (CI runs overnight too).
+set role authenticated;
+select tests.login(:gus);
+insert into public.notify_prefs (quiet_from, quiet_to) values (0, 0);
+reset role;
 select tests.ok((select count(*) = 1 from public.notify_events where recipient = :gus and what like 'No rush:%Rebecca from Fay%'), 'one reminder after a month');
 select tests.ok((select count(*) >= 1 from public.notifications_due(interval '0 seconds') where target_kind = 'book_club' and list_title = 'Loan club'), 'the sender names the club');
 set role authenticated;
