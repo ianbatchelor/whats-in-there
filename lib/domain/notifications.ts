@@ -51,3 +51,19 @@ export function modeHelp(kind: NotifyKind, mode: NotifyMode): string {
 
 /** Places also send a morning reminder when something is near its date, if the bell is on. */
 export const PLACE_REMINDER_LINE = "While the bell is on, you also get a 9 am reminder when something here needs using soon, and on Saturdays, what's been frozen over 3 months.";
+
+/** How long something can be lent before you get a nudge about it (0 is never). Starts at 2 months. */
+export const LENT_AFTER: { months: number; label: string }[] = [
+  { months: 1, label: "After a month" },
+  { months: 2, label: "After 2 months" },
+  { months: 3, label: "After 3 months" },
+  { months: 6, label: "After 6 months" },
+  { months: 0, label: "Never" },
+];
+
+/** The line under the lent-out choice. */
+export function lentLine(months: number): string {
+  if (months <= 0) return "No reminders about things you've lent. They still show on Home and in Lent out.";
+  const after = months === 1 ? "a month" : `${months} months`;
+  return `When something you lent has been away ${after}, you get a 9 am nudge, then one a month until it's back.`;
+}

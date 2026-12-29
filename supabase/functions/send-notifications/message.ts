@@ -115,3 +115,38 @@ export function reminder(r: Reminder): Message {
   if (r.frozen_total > 0) parts.push(`In the freezer over 3 months: ${some(r.frozen, r.frozen_total)}.`);
   return { title: r.place_name, body: parts.join(" "), url: `/place/?id=${r.place_id}`, thread: `${r.place_id}:reminder` };
 }
+
+/** One row of public.lent_reminders_due(): things someone lent that have been away a long time. */
+export type LentReminder = {
+  recipient: string;
+  day: string;
+  item_ids: string[];
+  /** Longest away first. */
+  items: { name: string; to: string; on: string }[];
+  total: number;
+  devices: Due["devices"];
+};
+
+/** Whole months from one yyyy-mm-dd to another. */
+function monthsFrom(from: string, to: string): number {
+  const [y1, m1, d1] = from.slice(0, 10).split("-").map(Number);
+  const [y2, m2, d2] = to.slice(0, 10).split("-").map(Number);
+  return Math.max(0, (y2! - y1!) * 12 + (m2! - m1!) - (d2! < d1! ? 1 : 0));
+}
+
+/** "a month", "2 months", "over a year", "over 2 years". */
+export function awayFor(from: string, to: string): string {
+  const m = monthsFrom(from, to);
+  if (m >= 24) return `over ${Math.floor(m / 12)} years`;
+  if (m >= 12) return "over a year";
+  return m <= 1 ? "a month" : `${m} months`;
+}
+
+/** "Carol has had your Drill for 2 months." plus how many more are still out. */
+export function lentReminder(r: LentReminder): Message {
+  const top = r.items[0];
+  const more = r.total - 1;
+  const lead = top ? `${first(top.to)} has had your ${short(top.name, 40)} for ${awayFor(top.on, r.day)}` : "Something you lent is still away";
+  const body = more <= 0 ? `${lead}. Time to ask for it back?` : `${lead}, and ${more} more ${more === 1 ? "thing is" : "things are"} still lent out.`;
+  return { title: "Still lent out", body, url: "/lent/", thread: "lent" };
+}

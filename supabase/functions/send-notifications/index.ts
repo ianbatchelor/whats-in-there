@@ -16,7 +16,7 @@
 // checks the cron secret or the caller's sign-in itself.
 
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.118.0";
-import { message, reminder, type Due, type Message, type Reminder } from "./message.ts";
+import { lentReminder, message, reminder, type Due, type LentReminder, type Message, type Reminder } from "./message.ts";
 
 const TOPIC = Deno.env.get("APNS_TOPIC") ?? "com.seewhatsinhere.app";
 const HOSTS = { production: "api.push.apple.com", sandbox: "api.sandbox.push.apple.com" } as const;
@@ -130,7 +130,17 @@ async function runQueue(admin: SupabaseClient) {
     const m = reminder(r);
     for (const d of r.devices) if (await sendTo(admin, d, m)) sent++;
   }
-  return { groups: (data ?? []).length, reminders: (rems ?? []).length, sent };
+  // Things lent out a long time: one message a person a day, each thing at most once a month. Noted
+  // first, so a second run the same hour finds them already sent.
+  const { data: lent, error: e5 } = await admin.rpc("lent_reminders_due");
+  if (e5) throw e5;
+  for (const r of (lent ?? []) as LentReminder[]) {
+    const { error: e6 } = await admin.from("lent_reminders_sent").insert(r.item_ids.map((id) => ({ user_id: r.recipient, item_id: id, day: r.day })));
+    if (e6) continue; // already sent today
+    const m = lentReminder(r);
+    for (const d of r.devices) if (await sendTo(admin, d, m)) sent++;
+  }
+  return { groups: (data ?? []).length, reminders: (rems ?? []).length, lent: (lent ?? []).length, sent };
 }
 
 async function sendTest(admin: SupabaseClient, userId: string) {

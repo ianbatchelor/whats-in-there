@@ -107,7 +107,8 @@ export const HELP_TOPICS: HelpTopic[] = [
     body: (
       <p>
         Open a thing and tap <b>Lend…</b> to note who has it. After a month it shows on Home, with <b>Ask for it back</b> to send a
-        friendly message. Tap <b>It&apos;s back</b> when it returns.
+        friendly message. In the iPhone app you also get a nudge after 2 months, then monthly until it&apos;s back (change
+        this in Notifications). Tap <b>It&apos;s back</b> when it returns.
       </p>
     ),
   },
