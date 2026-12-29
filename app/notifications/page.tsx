@@ -27,7 +27,7 @@ import {
   type NotifyPrefs,
   type Permission,
 } from "@/lib/notifications";
-import { HOURS, MODES, hourLabel, quietLine, startingMode, type NotifyKind, type NotifyMode, type Visibility } from "@/lib/domain/notifications";
+import { HOURS, LENT_AFTER, MODES, hourLabel, lentLine, quietLine, startingMode, type NotifyKind, type NotifyMode, type Visibility } from "@/lib/domain/notifications";
 
 export default function NotificationsPage() {
   return <AuthGate>{(session) => <Notifications session={session} />}</AuthGate>;
@@ -221,6 +221,27 @@ function Notifications({ session }: { session: Session }) {
               </ul>
             )}
             <p className="text-[13.5px] text-mute">Lists you share at home and places start off, so the shopping list and the freezer don&apos;t buzz all day. Wish lists and family or group lists start on. A daily summary comes at 6 pm, and places you follow also send a 9 am reminder when something needs using soon.</p>
+          </section>
+
+          <section aria-labelledby="lent-h" className="flex flex-col gap-2.5">
+            <SectionLabel id="lent-h">Things you&apos;ve lent out</SectionLabel>
+            <div className="flex flex-wrap items-center gap-2 text-[15px]">
+              <span>Remind me</span>
+              <select
+                value={prefs.lentAfterMonths}
+                onChange={(e) => change({ ...prefs, lentAfterMonths: Number(e.target.value) })}
+                disabled={busy === "prefs" || prefs.paused}
+                className="min-h-11 rounded-xl border border-line bg-card px-3 disabled:opacity-50"
+                aria-label="Remind me about things I've lent"
+              >
+                {LENT_AFTER.map((o) => (
+                  <option key={o.months} value={o.months}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p className="text-[13.5px] text-mute">{lentLine(prefs.lentAfterMonths)}</p>
           </section>
 
           <section aria-labelledby="quiet-h" className="flex flex-col gap-2.5">

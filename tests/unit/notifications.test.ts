@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { message, reminder, whoDid, type Due } from "../../supabase/functions/send-notifications/message";
-import { hasBell, hourLabel, modeHelp, quietLine, startingMode } from "@/lib/domain/notifications";
+import { awayFor, lentReminder, message, reminder, whoDid, type Due } from "../../supabase/functions/send-notifications/message";
+import { hasBell, hourLabel, lentLine, modeHelp, quietLine, startingMode } from "@/lib/domain/notifications";
 
 const due = (over: Partial<Due>): Due => ({
   event_ids: [1],
@@ -123,5 +123,33 @@ describe("bells", () => {
     expect(hourLabel(0)).toBe("midnight");
     expect(quietLine(22, 8)).toBe("Nothing arrives between 10 pm and 8 am. Anything from then comes in the morning.");
     expect(quietLine(9, 9)).toMatch(/No quiet hours/);
+  });
+});
+
+describe("lent-out reminders", () => {
+  const r = { recipient: "ian", day: "2027-03-15", item_ids: ["a"], devices: [] };
+  it("says who has had what, and for how long", () => {
+    expect(lentReminder({ ...r, items: [{ name: "Drill", to: "Carol Smith", on: "2027-01-01" }], total: 1 })).toEqual({
+      title: "Still lent out",
+      body: "Carol has had your Drill for 2 months. Time to ask for it back?",
+      url: "/lent/",
+      thread: "lent",
+    });
+  });
+  it("counts the rest", () => {
+    const items = [{ name: "Drill", to: "Carol", on: "2026-01-20" }];
+    expect(lentReminder({ ...r, items, total: 2 }).body).toBe("Carol has had your Drill for over a year, and 1 more thing is still lent out.");
+    expect(lentReminder({ ...r, items, total: 4 }).body).toBe("Carol has had your Drill for over a year, and 3 more things are still lent out.");
+  });
+  it("words how long", () => {
+    expect(awayFor("2027-02-15", "2027-03-15")).toBe("a month");
+    expect(awayFor("2027-01-16", "2027-03-15")).toBe("a month");
+    expect(awayFor("2026-09-15", "2027-03-15")).toBe("6 months");
+    expect(awayFor("2024-03-15", "2027-03-15")).toBe("over 3 years");
+  });
+  it("explains the choice", () => {
+    expect(lentLine(2)).toContain("away 2 months");
+    expect(lentLine(1)).toContain("away a month");
+    expect(lentLine(0)).toMatch(/^No reminders/);
   });
 });

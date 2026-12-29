@@ -4,8 +4,8 @@ import { supabase } from "@/lib/supabase/client";
 import { KEYS, readLocal, writeLocal } from "@/lib/storage";
 import { startingMode, type NotifyKind, type NotifyMode, type Visibility } from "@/lib/domain/notifications";
 
-export type NotifyPrefs = { paused: boolean; quietFrom: number; quietTo: number; timeZone: string };
-export const DEFAULT_PREFS: NotifyPrefs = { paused: false, quietFrom: 22, quietTo: 8, timeZone: "Europe/London" };
+export type NotifyPrefs = { paused: boolean; quietFrom: number; quietTo: number; timeZone: string; lentAfterMonths: number };
+export const DEFAULT_PREFS: NotifyPrefs = { paused: false, quietFrom: 22, quietTo: 8, timeZone: "Europe/London", lentAfterMonths: 2 };
 
 /** Only the iPhone app can show notifications. */
 export const canNotify = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === "ios";
@@ -88,16 +88,21 @@ export async function setFollow(kind: NotifyKind, id: string, mode: NotifyMode):
 }
 
 export async function loadPrefs(): Promise<NotifyPrefs> {
-  const { data, error } = await supabase().from("notify_prefs").select("paused, quiet_from, quiet_to, time_zone").maybeSingle();
+  const { data, error } = await supabase().from("notify_prefs").select("paused, quiet_from, quiet_to, time_zone, lent_after_months").maybeSingle();
   if (error) throw error;
   if (!data) return { ...DEFAULT_PREFS, timeZone: localZone() };
-  return { paused: data.paused as boolean, quietFrom: data.quiet_from as number, quietTo: data.quiet_to as number, timeZone: data.time_zone as string };
+  return { paused: data.paused as boolean, quietFrom: data.quiet_from as number, quietTo: data.quiet_to as number, timeZone: data.time_zone as string,
+    lentAfterMonths: (data.lent_after_months as number | null) ?? 2,
+  };
 }
 
 export async function savePrefs(p: NotifyPrefs): Promise<void> {
   const { error } = await supabase()
     .from("notify_prefs")
-    .upsert({ paused: p.paused, quiet_from: p.quietFrom, quiet_to: p.quietTo, time_zone: p.timeZone }, { onConflict: "user_id" });
+    .upsert(
+      { paused: p.paused, quiet_from: p.quietFrom, quiet_to: p.quietTo, time_zone: p.timeZone, lent_after_months: p.lentAfterMonths },
+      { onConflict: "user_id" },
+    );
   if (error) throw error;
 }
 
