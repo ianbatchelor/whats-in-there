@@ -6,6 +6,7 @@ import { formatDay } from "@/lib/domain/dates";
 import { formatQuantity, isCounted, roundQty } from "@/lib/domain/quantity";
 import { itemStatus, type StatusTone } from "@/lib/domain/status";
 import { itemKind, type ItemKind } from "@/lib/domain/itemKind";
+import { coverColour } from "@/lib/domain/covers";
 import {
   IconBook,
   IconBox,
@@ -180,6 +181,20 @@ export function ItemTile({
       />
     );
   }
+  if (book) {
+    // No photo or cover found: a small cloth-bound book in the same colour as its drawn cover on the shelf.
+    return (
+      <span aria-hidden="true" className="grid shrink-0 place-items-center rounded-xl bg-sunk" style={{ width: size, height: size }}>
+        <span
+          className="flex h-[82%] w-[60%] flex-col justify-between rounded-[3px] py-[12%] shadow-[0_1px_2px_rgba(40,30,15,0.25)]"
+          style={{ background: coverColour(book.title) }}
+        >
+          <span className="mx-[14%] block h-px bg-[#f6c65b]/70" />
+          <span className="mx-[14%] block h-px bg-[#f6c65b]/70" />
+        </span>
+      </span>
+    );
+  }
   return (
     <span aria-hidden="true" className="inline-grid shrink-0" style={{ width: size, height: size }}>
       <KindPicture kind={itemKind(name, category)} className="rounded-xl" />
@@ -300,7 +315,7 @@ export function ItemRow({
             <StatusPill item={item} className="lg:hidden" />
             {item.lentTo ? <LentPill item={item} className={place ? "max-w-[60%]" : "max-w-full"} /> : null}
             {context ? (
-              <span className="min-w-[5rem] max-w-full flex-1 truncate text-[13px] text-mute">
+              <span className="min-w-[7.5rem] max-w-full flex-1 truncate text-[13px] text-mute">
                 <Highlight text={context} match={brandFirst ? highlight : undefined} />
               </span>
             ) : null}

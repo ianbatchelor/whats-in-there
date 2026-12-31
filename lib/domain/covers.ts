@@ -75,3 +75,12 @@ export function workKey(doc: CoverDoc | undefined | null): string | null {
   const k = doc?.key;
   return typeof k === "string" && /^\/works\/OL\d+W$/.test(k) ? k : null;
 }
+
+const COVER_COLOURS = ["#183f32", "#7a3b2e", "#4d5b6a", "#8a5a33", "#5d4a85", "#3e6a7a", "#9a6b1f", "#6b3a4f"];
+
+/** The cloth colour of a drawn cover, the same for a title wherever it's shown (shelf, list, Lent out). */
+export function coverColour(title: string): string {
+  let h = 0;
+  for (const c of title) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return COVER_COLOURS[h % COVER_COLOURS.length]!;
+}

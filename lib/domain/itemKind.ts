@@ -24,7 +24,7 @@ const WORDS: [ItemKind, RegExp][] = [
   ["veg", /\b(beans|carrots?|broccoli|spinach|sweetcorn|corn|potato(es)?|chips|onions?|peppers?|tomato(es)?|\w*berr(y|ies)|apples?|bananas?|fruit|veg|vegetables?|salad|lettuce|herbs?|mushrooms?|garlic|lemons?)\b/],
   ["drink", /\b(juice|squash|water|cola|lemonade|tea|coffee|smoothie)\b/],
   ["tin", /\b(tin|tins|tinned|can|cans|jar|jars|sauce|soup|rice|pasta|flour|sugar|oil|vinegar|honey|jam|cereal|oats|lentils|chickpeas|stock|spice|spices|noodles|curry|lasagne|stew|chilli|casserole|bolognese|leftovers?)\b/],
-  ["clothes", /\b(tops|t-shirts?|knitwear|cardigans?|hoodies?|sweatshirts?|blouses?|skirts?|shorts|nightwear|pyjamas|sportswear|underwear|blazers?|sandals|heels|belts?|ties|bags?|coats?|jackets?|jumpers?|shirts?|trousers|jeans|dress(es)?|shoes|boots|trainers|scarf|scarves|hats?|gloves|socks|suits?|wellies|bedding|duvet|blankets?|towels?|pillows?|curtains?)\b/],
+  ["clothes", /\b(tops|t-shirts?|knitwear|cardigans?|hoodies?|sweatshirts?|blouses?|skirts?|shorts|nightwear|pyjamas|sportswear|underwear|blazers?|sandals|heels|belts?|ties|bags?|coats?|jackets?|jumpers?|shirts?|trousers|jeans|dress(es)?|shoes|boots|trainers|scarf|scarves|hats?|gloves|socks|suits?|wellies)\b/],
   ["garden", /\b(compost|seeds?|bulbs?|plants?|pots?|feed|fertiliser|fertilizer|soil|mulch|hose|watering can|trowel|secateurs|spade|rake|mower|strimmer|shears)\b/],
   ["light", /\b(lights?|bulbs?|lamps?|lanterns?|torch(es)?|candles?|batter(y|ies)|chargers?|cables?|extension lead)\b/],
   ["tool", /\b(drill|hammer|saw|screwdrivers?|spanners?|wrench|pliers|screws|nails|paint|brush(es)?|ladder|tape|glue|sandpaper|toolbox|tools?|stove)\b/],

@@ -109,6 +109,8 @@ describe("Christmas", () => {
     ];
     const got = presentProgress(people, [idea("a", "l1"), idea("b", "l2"), idea("c", "l2")], [{ ideaId: "b", claimedBy: "me", claimedName: null }], "me");
     expect(progressLine(got[0]!, true)).toBe("1 idea on your list");
+    // After Christmas your own row stops asking for ideas.
+    expect(progressLine(got[0]!, true, true)).toBe("1 idea still on your list, for birthdays or next year");
     expect(progressLine(got[1]!, false)).toBe("You're getting 1 · 1 of 2 still free");
   });
 });

@@ -266,7 +266,8 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
 
   return (
     <AppShell wide roomy rail={rail}>
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      {/* Greeting and search side by side only when there's room; beside the Activity rail they'd squeeze the greeting onto three lines. */}
+      <header className="flex flex-col gap-4 2xl:flex-row 2xl:items-end 2xl:justify-between">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[13.5px] text-mute">
@@ -301,7 +302,7 @@ function HouseholdHome({ session, hh }: { session: Session; hh: ReturnType<typeo
         </div>
         {/* On wide screens Help sits beside the search box, so it doesn't float in the middle of the greeting row. */}
         <div className="flex items-center gap-2.5">
-        <div className="flex min-h-12 flex-1 items-center rounded-xl border border-line bg-card text-[15px] text-mute sm:w-80 sm:flex-none">
+        <div className="flex min-h-12 flex-1 items-center rounded-xl border border-line bg-card text-[15px] text-mute 2xl:w-80 2xl:flex-none">
           <Link href="/search/" className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-l-xl pl-4 transition hover:text-fg">
             <IconSearch className="size-5 shrink-0" />
             <span className="truncate">{total > 0 ? `Search ${countThings(total)}` : "Search everything you have"}</span>

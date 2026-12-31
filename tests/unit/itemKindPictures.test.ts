@@ -20,3 +20,10 @@ describe("itemKind pictures", () => {
     expect(itemKind("Mince pies")).toBe("bakery");
   });
 });
+
+describe("bedding", () => {
+  it("doesn't show a duvet as a coat", () => {
+    expect(itemKind("Spare duvet")).toBe("thing");
+    expect(itemKind("Winter coat")).toBe("clothes");
+  });
+});

@@ -107,7 +107,7 @@ function Christmas({ session }: { session: Session }) {
 <>
       <section aria-labelledby="xp-h" className="flex flex-col gap-2.5">
         <div className="flex items-baseline justify-between">
-          <SectionLabel id="xp-h">{after ? "Presents · who to thank" : "Presents"}{circle && circle.householdId !== current?.householdId ? ` · ${circle.name}` : ""}</SectionLabel>
+          <SectionLabel id="xp-h">{after ? "Presents" : "Presents"}{circle && circle.householdId !== current?.householdId ? ` · ${circle.name}` : ""}</SectionLabel>
           <Link href="/presents/" className="text-[13px] font-semibold text-leaf">
             All lists
           </Link>
@@ -125,7 +125,7 @@ function Christmas({ session }: { session: Session }) {
                     <Avatar name={p.name} index={i} size={34} />
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold">{own ? "You" : p.name}</span>
-                      <span className={`block text-[13.5px] ${done ? "text-ok" : p.yours > 0 ? "text-leaf" : "text-mute"}`}>{done ? "Everything's taken" : progressLine(p, own)}</span>
+                      <span className={`block text-[13.5px] ${done ? "text-ok" : p.yours > 0 ? "text-leaf" : "text-mute"}`}>{done ? "Everything's taken" : progressLine(p, own, after)}</span>
                     </span>
                     <IconChevronRight className="size-4 shrink-0 text-mute/70" />
                   </Link>
@@ -249,7 +249,7 @@ function Christmas({ session }: { session: Session }) {
         back={{ href: "/lists/", label: "Lists" }}
         sub={
           after
-            ? "Where the decorations go back, food to use up, and who to thank."
+            ? "Where the decorations go back, food to use up, and the lists to tidy."
             : `${countdown(days)}. Presents, lists, decorations and room in the freezer, all in one place.`
         }
       />
