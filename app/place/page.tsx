@@ -1,6 +1,8 @@
 "use client";
 
 import { READING, type ReadingStatus } from "@/lib/domain/itemDetails";
+import { BOOK_SORTS, isBookSort, letterSections, sortBooks } from "@/lib/domain/bookSort";
+import { useBookSort } from "@/components/stock/useBookSort";
 import { NotifyBell } from "@/components/notify/NotifyBell";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -24,7 +26,7 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Tip } from "@/components/ui/Tip";
 import { Toast } from "@/components/ui/Toast";
-import { IconChevronLeft, IconChevronRight, IconGrid, IconList, IconLock, IconMore, IconPencil, IconPeople, IconPlus, IconSearch, IconStack, IconStar, IconSticker } from "@/components/ui/icons";
+import { IconChevronDown, IconChevronLeft, IconChevronRight, IconGrid, IconList, IconLock, IconMore, IconPencil, IconPeople, IconPlus, IconSearch, IconStack, IconStar, IconSticker } from "@/components/ui/icons";
 import { PlacePhoto } from "@/components/art/PlacePhoto";
 import { BoxCover } from "@/components/place/BoxCover";
 import { pickPeeks, toPeek, type Peek } from "@/lib/domain/boxLook";
@@ -103,6 +105,12 @@ function Place({ me }: { me: string }) {
   // Pictures first on a bookshelf, or wherever most things have a photo.
   const pictures = place?.type === "bookshelf" || (!!items && items.length > 0 && items.filter((i) => i.imagePath).length * 2 >= items.length);
   const [view, setView] = usePlaceView(place?.id ?? null, pictures);
+  // Books can be put in author or title order as well as the bookshop's sections (a shelf inside the bookshelf counts).
+  const bookPlace =
+    place?.type === "bookshelf" ||
+    ((place?.type === "box" || place?.type === "other") && family?.find((p) => p.id === place?.parentId)?.type === "bookshelf");
+  const [chosenSort, setBookSort] = useBookSort(place?.id ?? null);
+  const bookSort = bookPlace ? chosenSort : "kind";
   const { header: heroHeader, bar: heroBar, big: heroBig, small: heroSmall, shade: heroShade } = useCollapsingHeader(place !== null);
 
   const refresh = useCallback(async (locationId: string, householdId?: string) => {
@@ -203,7 +211,7 @@ function Place({ me }: { me: string }) {
     if (!items) return null;
     const q = filter.trim().toLowerCase();
     const list = place?.type === "wine" ? sortRack(items, new Date().getFullYear()) : items;
-    return list.filter(
+    const matching = list.filter(
       (i) =>
         (!category || categoryLabel(i.category) === category) &&
         (!colour || (i.wineColour ?? "none") === colour) &&
@@ -211,18 +219,22 @@ function Place({ me }: { me: string }) {
         (!stars || i.details?.rating === stars) &&
         (!q || [i.productName, i.brand, i.category, i.notes, i.grape, i.region, i.vintage ? String(i.vintage) : null].some((v) => v?.toLowerCase().includes(q))),
     );
-  }, [items, filter, category, colour, reading, stars, place?.type]);
+    return bookSort === "kind" ? matching : sortBooks(matching, bookSort);
+  }, [items, filter, category, colour, reading, stars, place?.type, bookSort]);
 
   // Shelves, rails and boxes read best in sections (Fiction, Coats…) in A to Z order; food stays
   // in use-first order. Sections show only when nothing is being searched or filtered.
   const sections = useMemo(() => {
+    // Author or title order on a big shelf gets A, B, C… headings, even while filtering.
+    if (bookSort === "author" || bookSort === "title") return shown && shown.length > 40 ? letterSections(shown, bookSort) : null;
+    if (bookSort === "newest") return null;
     if (!place || !items || isUseUpPlace(place.type) || filter.trim() || category || reading || stars) return null;
     const cats = items.map((i) => categoryLabel(i.category) ?? "").filter(Boolean);
     const kinds = new Set(cats).size;
     // Headings only pay for themselves once each has a few things under it; a small shelf stays one grid.
     if (kinds < 2 || (items.length <= 20 && items.length / kinds < 3)) return null;
     return groupByCategory(items, (i) => ({ name: i.productName, detail: i.brand ?? "", category: categoryLabel(i.category) ?? "Other" }), looksLikeBooks(cats));
-  }, [place, items, filter, category, reading, stars]);
+  }, [place, items, shown, bookSort, filter, category, reading, stars]);
 
   // Covers for the boxes inside this place: one query for a few things from each. Reloaded when a
   // box is added, renamed or gets more things (its count changes).
@@ -497,10 +509,34 @@ function Place({ me }: { me: string }) {
             </Button>
           </div>
           {isWineRack ? <WineSummary items={items} colour={colour} onColour={setColour} /> : null}
-          {fieldType === "bookshelf" && (items?.length ?? 0) > 0 && !guest ? (
-            <Link href="/book-clubs/" className="flex min-h-11 w-fit items-center gap-1.5 text-[14px] font-semibold text-leaf">
-              <IconPeople className="size-[18px]" /> Share these books with a Book Club <IconChevronRight className="size-4" />
-            </Link>
+          {bookPlace && (items?.length ?? 0) > 0 ? (
+            <div className="flex min-h-11 items-center justify-between gap-3">
+              {fieldType === "bookshelf" && !guest ? (
+                <Link href="/book-clubs/" className="flex min-h-11 min-w-0 items-center gap-1.5 text-[14px] font-semibold text-leaf">
+                  <IconPeople className="size-[18px] shrink-0" /> <span className="truncate">Share with a Book Club</span> <IconChevronRight className="size-4 shrink-0" />
+                </Link>
+              ) : (
+                <span />
+              )}
+              {/* A native picker: on a phone it opens the system's own list. */}
+              <label className="relative flex min-h-11 shrink-0 items-center gap-1 text-[14px] font-semibold text-fg">
+                <span className="text-mute">Sort</span>
+                <span>{BOOK_SORTS.find((o) => o.value === bookSort)!.label}</span>
+                <IconChevronDown className="size-4 text-mute" />
+                <select
+                  value={bookSort}
+                  onChange={(e) => isBookSort(e.target.value) && setBookSort(e.target.value)}
+                  aria-label="Sort books by"
+                  className="absolute inset-0 cursor-pointer opacity-0"
+                >
+                  {BOOK_SORTS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
           ) : null}
           {/* Reading and kind of book (or coat, or box) share one row of chips, so the things come up sooner. */}
           {readingCounts.length > 0 || (categories.length > 1 && !isWineRack) ? (
