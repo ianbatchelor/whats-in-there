@@ -27,6 +27,7 @@ export const KEYS = {
   // Renamed whenever cover choice changes, so covers already remembered are looked up again.
   covers: "wit.covers.en2",
   placeView: "wit.placeView",
+  bookSort: "wit.bookSort",
   seasonDone: "wit.seasonDone",
   seasonSnooze: "wit.seasonSnooze",
   kindHint: "wit.kindHint",
