@@ -35,6 +35,30 @@ export function splitList(items: ShoppingItem[]): { toBuy: ShoppingItem[]; bough
   return { toBuy, bought };
 }
 
+/**
+ * The things to buy under their aisle headings (from a pasted list), aisles in the order they were
+ * added. Anything without an aisle goes under "Anything else" at the end; with no aisles at all it's
+ * one plain list, as before.
+ */
+export function aisleGroups(items: ShoppingItem[]): { aisle: string | null; items: ShoppingItem[] }[] {
+  const groups = new Map<string, ShoppingItem[]>();
+  const loose: ShoppingItem[] = [];
+  for (const i of items) {
+    const aisle = i.category?.trim();
+    if (!aisle) loose.push(i);
+    else {
+      const key = aisle.toLowerCase();
+      const g = groups.get(key);
+      if (g) g.push(i);
+      else groups.set(key, [i]);
+    }
+  }
+  if (groups.size === 0) return [{ aisle: null, items: loose }];
+  const out = [...groups.values()].map((g) => ({ aisle: g[0]!.category!.trim(), items: g }));
+  if (loose.length > 0) out.push({ aisle: "Anything else", items: loose });
+  return out;
+}
+
 /** "Milk, Eggs and 3 more" for the Home card. */
 export function listPreview(names: string[], max = 3): string {
   if (names.length === 0) return "";

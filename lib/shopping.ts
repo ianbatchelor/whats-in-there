@@ -48,6 +48,30 @@ export async function addToList(householdId: string, input: NewShopping): Promis
   return true;
 }
 
+/**
+ * Adds a whole pasted list in one go. Anything already on the list (or twice in what was pasted) is
+ * skipped rather than failing the lot. Returns how many were added.
+ */
+export async function addManyToList(householdId: string, inputs: NewShopping[], alreadyOn: string[] = []): Promise<number> {
+  const seen = new Set(alreadyOn.map((n) => n.trim().toLowerCase()));
+  const rows = [];
+  for (const i of inputs) {
+    const name = i.name.trim().slice(0, 120);
+    const key = name.toLowerCase();
+    if (!name || seen.has(key)) continue;
+    seen.add(key);
+    rows.push({ household_id: householdId, name, category: i.category?.slice(0, 40) || null, quantity: 1, unit: "item" as StockUnit });
+  }
+  if (rows.length === 0) return 0;
+  const { error } = await supabase().from("shopping_items").insert(rows);
+  if (!error) return rows.length;
+  if (!isAlreadyOnList(error)) throw error;
+  // Someone else added one of them a moment ago: add the rest one at a time.
+  let added = 0;
+  for (const r of rows) if (await addToList(householdId, { name: r.name, category: r.category })) added++;
+  return added;
+}
+
 export async function setBought(id: string, bought: boolean): Promise<void> {
   const { error } = await supabase()
     .from("shopping_items")
