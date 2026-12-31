@@ -11,6 +11,8 @@ describe("item details", () => {
 
   it("ignores anything unexpected from the database", () => {
     expect(fromRow({ rating: 9, reading: "skimmed", started_on: "soon", other: 1 })).toEqual({});
+    expect(fromRow({ rating: "4" })).toEqual({ rating: 4 });
+    expect(fromRow({ rating: "9" })).toEqual({});
     expect(fromRow(null)).toEqual({});
   });
 
