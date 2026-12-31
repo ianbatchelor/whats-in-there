@@ -1,7 +1,7 @@
 "use client";
 
 import { READING, type ReadingStatus } from "@/lib/domain/itemDetails";
-import { BOOK_SORTS, isBookSort, letterSections, sortBooks } from "@/lib/domain/bookSort";
+import { letterSections, sortBooks } from "@/lib/domain/bookSort";
 import { useBookSort } from "@/components/stock/useBookSort";
 import { NotifyBell } from "@/components/notify/NotifyBell";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -26,7 +26,7 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Tip } from "@/components/ui/Tip";
 import { Toast } from "@/components/ui/Toast";
-import { IconChevronDown, IconChevronLeft, IconChevronRight, IconGrid, IconList, IconLock, IconMore, IconPencil, IconPeople, IconPlus, IconSearch, IconStack, IconStar, IconSticker } from "@/components/ui/icons";
+import { IconChevronLeft, IconChevronRight, IconGrid, IconList, IconLock, IconMore, IconPencil, IconPeople, IconPlus, IconSearch, IconStack, IconSticker } from "@/components/ui/icons";
 import { PlacePhoto } from "@/components/art/PlacePhoto";
 import { BoxCover } from "@/components/place/BoxCover";
 import { pickPeeks, toPeek, type Peek } from "@/lib/domain/boxLook";
@@ -36,6 +36,7 @@ import { ItemList, ItemListSkeleton, ItemRow } from "@/components/stock/ItemRow"
 import { ItemGrid } from "@/components/stock/ItemGrid";
 import { tookOutMessage } from "@/components/stock/useQuickTake";
 import { WineSummary } from "@/components/place/WineSummary";
+import { BookFilters } from "@/components/place/BookFilters";
 import { drinkSoon, sortRack, type WineColour } from "@/lib/domain/wine";
 import { usePlaceView } from "@/components/stock/usePlaceView";
 import { useUndoToast } from "@/components/stock/useUndoToast";
@@ -509,37 +510,22 @@ function Place({ me }: { me: string }) {
             </Button>
           </div>
           {isWineRack ? <WineSummary items={items} colour={colour} onColour={setColour} /> : null}
+          {/* A bookshelf keeps its sort and filters behind one button, so the books start near the top. */}
           {bookPlace && (items?.length ?? 0) > 0 ? (
-            <div className="flex min-h-11 items-center justify-between gap-3">
-              {fieldType === "bookshelf" && !guest ? (
-                <Link href="/book-clubs/" className="flex min-h-11 min-w-0 items-center gap-1.5 text-[14px] font-semibold text-leaf">
-                  <IconPeople className="size-[18px] shrink-0" /> <span className="truncate">Share with a Book Club</span> <IconChevronRight className="size-4 shrink-0" />
-                </Link>
-              ) : (
-                <span />
-              )}
-              {/* A native picker: on a phone it opens the system's own list. */}
-              <label className="relative flex min-h-11 shrink-0 items-center gap-1 text-[14px] font-semibold text-fg">
-                <span className="text-mute">Sort</span>
-                <span>{BOOK_SORTS.find((o) => o.value === bookSort)!.label}</span>
-                <IconChevronDown className="size-4 text-mute" />
-                <select
-                  value={bookSort}
-                  onChange={(e) => isBookSort(e.target.value) && setBookSort(e.target.value)}
-                  aria-label="Sort books by"
-                  className="absolute inset-0 cursor-pointer opacity-0"
-                >
-                  {BOOK_SORTS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
+            <BookFilters
+              state={{ sort: bookSort, reading, stars, category }}
+              counts={{ reading: readingCounts, stars: starCounts, categories: categories.map((c) => ({ name: c, n: catCount(c) })) }}
+              shown={shown?.length ?? 0}
+              onChange={(next) => {
+                if (next.sort) setBookSort(next.sort);
+                if ("reading" in next) setReading(next.reading ?? null);
+                if ("stars" in next) setStars(next.stars ?? null);
+                if ("category" in next) setCategory(next.category ?? null);
+              }}
+            />
           ) : null}
           {/* Reading and kind of book (or coat, or box) share one row of chips, so the things come up sooner. */}
-          {readingCounts.length > 0 || (categories.length > 1 && !isWineRack) ? (
+          {!bookPlace && (readingCounts.length > 0 || (categories.length > 1 && !isWineRack)) ? (
             <div className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filter">
               {/* "All" first, as on Home, so the chosen chip isn't the one cut off at the edge. */}
               <button
@@ -590,32 +576,6 @@ function Place({ me }: { me: string }) {
                   })}
                 </>
               ) : null}
-            </div>
-          ) : null}
-          {/* Star ratings get their own row, best first, so "just my 5-star books" is one tap on a big shelf. */}
-          {starCounts.length > 0 ? (
-            <div className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filter by rating">
-              <span className="mr-0.5 shrink-0 text-[13px] font-semibold text-mute">Rating</span>
-              {starCounts.map((r) => {
-                const on = stars === r.v;
-                return (
-                  <button
-                    key={r.v}
-                    onClick={() => setStars(on ? null : r.v)}
-                    aria-pressed={on}
-                    aria-label={`${r.v} star${r.v === 1 ? "" : "s"}, ${r.n} ${r.n === 1 ? "book" : "books"}`}
-                    className={`inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border px-3.5 text-[13px] font-semibold transition ${
-                      on ? "border-go bg-go text-on-go" : "border-line bg-card text-fg/80 hover:text-fg"
-                    }`}
-                  >
-                    <span className="inline-flex items-center gap-0.5">
-                      {r.v}
-                      <IconStar aria-hidden="true" className={`size-3.5 ${on ? "fill-current!" : "fill-[#e9b949]! stroke-[#c8962a]!"}`} />
-                    </span>
-                    <span className={on ? "opacity-80" : "text-mute"}>{r.n}</span>
-                  </button>
-                );
-              })}
             </div>
           ) : null}
         </div>
@@ -770,6 +730,11 @@ function Place({ me }: { me: string }) {
               <IconPeople className="size-4" /> Who else uses this?
             </button>
           )}
+          {fieldType === "bookshelf" && items.length > 0 ? (
+            <Link href="/book-clubs/" className="flex min-h-11 items-center gap-1.5 text-leaf">
+              <IconPeople className="size-4" /> Share with a Book Club
+            </Link>
+          ) : null}
           <button onClick={() => setEditing("edit")} className="flex min-h-11 items-center gap-1.5 text-leaf">
             <IconPencil className="size-4" /> Edit {place.parentId ? "this box" : "this place"}
           </button>

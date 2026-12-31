@@ -344,8 +344,14 @@ function Body({
             ) : null}
           </div>
 
+          {/* Things you keep (books, coats) are rarely got rid of, so removing waits behind a quiet line
+              instead of a card as big as Reading and Your rating. */}
+          <TakeOutWrap keep={keep}>
           <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-line bg-card p-4">
-            <p className="text-sm font-bold">{wine ? (single ? "Opening the last bottle?" : "Opening a bottle?") : keep ? "Not keeping it any more?" : single ? "Used it up?" : "How much is gone?"}</p>
+            {/* For things you keep, the line above already asks; only a count needs its own question. */}
+            {keep && !(counted && qty > step) ? null : (
+              <p className="text-sm font-bold">{wine ? (single ? "Opening the last bottle?" : "Opening a bottle?") : keep ? "How many are going?" : single ? "Used it up?" : "How much is gone?"}</p>
+            )}
             {counted ? (
               qty > step ? (
                 <Stepper value={count} min={step} max={qty} step={step} onChange={setCount} label="Amount to take out" />
@@ -414,6 +420,8 @@ function Body({
             ) : null}
           </div>
 
+          </TakeOutWrap>
+
           {error ? <Notice>{error}</Notice> : null}
 
           {wine && householdId ? <WineNotesList item={item} householdId={householdId} names={names} /> : null}
@@ -460,4 +468,17 @@ function describe(m: Movement, item: StockItem, names: Map<string, string>): str
     default:
       return m.edited && m.delta === 0 ? `${who} edited the details` : `${who} changed it to ${formatQuantity(m.after, item.unit)}`;
   }
+}
+
+function TakeOutWrap({ keep, children }: { keep: boolean; children: React.ReactNode }) {
+  if (!keep) return <>{children}</>;
+  return (
+    <details className="group">
+      <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-[14px] font-semibold text-mute hover:text-fg [&::-webkit-details-marker]:hidden">
+        Not keeping it any more?
+        <span aria-hidden="true" className="transition group-open:rotate-90">›</span>
+      </summary>
+      <div className="mt-1">{children}</div>
+    </details>
+  );
 }

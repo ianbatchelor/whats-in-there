@@ -7,6 +7,7 @@ import { formatQuantity, isCounted, roundQty } from "@/lib/domain/quantity";
 import { itemKind } from "@/lib/domain/itemKind";
 import { useItemPhoto } from "@/lib/itemPhotos";
 import { useBookCover } from "@/lib/covers";
+import { coverColour } from "@/lib/domain/covers";
 import { useFadeIn } from "@/components/ui/useFadeIn";
 import { Highlight, KindPicture, LentPill, bookOf } from "./ItemRow";
 
@@ -96,14 +97,10 @@ function Picture({ item, book }: { item: StockItem; book: { title: string; autho
   );
 }
 
-const COVER_COLOURS = ["#183f32", "#7a3b2e", "#4d5b6a", "#8a5a33", "#5d4a85", "#3e6a7a", "#9a6b1f", "#6b3a4f"];
-
 /** A simple cloth-bound cover with the title, for books Open Library has no picture of. */
 function PlainCover({ title, author }: { title: string; author: string | null }) {
-  let h = 0;
-  for (const c of title) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return (
-    <span aria-hidden="true" data-plain className="flex h-full w-full flex-col justify-between p-2.5 text-[#fffdf8]" style={{ background: COVER_COLOURS[h % COVER_COLOURS.length] }}>
+    <span aria-hidden="true" data-plain className="flex h-full w-full flex-col justify-between p-2.5 text-[#fffdf8]" style={{ background: coverColour(title) }}>
       <span className="block h-px w-full bg-[#f6c65b]/60" />
       <span className="line-clamp-4 font-display text-[14px] leading-tight font-bold [overflow-wrap:anywhere]">{title}</span>
       <span className="flex flex-col gap-1.5">
