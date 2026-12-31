@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Tip } from "@/components/ui/Tip";
 import { Toast } from "@/components/ui/Toast";
-import { IconChevronLeft, IconChevronRight, IconGrid, IconList, IconLock, IconMore, IconPencil, IconPeople, IconPlus, IconSearch, IconStack, IconSticker } from "@/components/ui/icons";
+import { IconChevronLeft, IconChevronRight, IconGrid, IconList, IconLock, IconMore, IconPencil, IconPeople, IconPlus, IconSearch, IconStack, IconStar, IconSticker } from "@/components/ui/icons";
 import { PlacePhoto } from "@/components/art/PlacePhoto";
 import { BoxCover } from "@/components/place/BoxCover";
 import { pickPeeks, toPeek, type Peek } from "@/lib/domain/boxLook";
@@ -82,6 +82,7 @@ function Place({ me }: { me: string }) {
   const [category, setCategory] = useState<string | null>(null);
   /** On a bookshelf: show only books being read, finished or not read yet. */
   const [reading, setReading] = useState<ReadingStatus | null>(null);
+  const [stars, setStars] = useState<number | null>(null);
   /** In a wine rack: show one colour only. "none" is bottles with no colour set. */
   const [colour, setColour] = useState<WineColour | "none" | null>(null);
   const [last, setLast] = useState<{ actor: string | null; at: string } | null>(null);
@@ -207,20 +208,21 @@ function Place({ me }: { me: string }) {
         (!category || categoryLabel(i.category) === category) &&
         (!colour || (i.wineColour ?? "none") === colour) &&
         (!reading || i.details?.reading === reading) &&
+        (!stars || i.details?.rating === stars) &&
         (!q || [i.productName, i.brand, i.category, i.notes, i.grape, i.region, i.vintage ? String(i.vintage) : null].some((v) => v?.toLowerCase().includes(q))),
     );
-  }, [items, filter, category, colour, reading, place?.type]);
+  }, [items, filter, category, colour, reading, stars, place?.type]);
 
   // Shelves, rails and boxes read best in sections (Fiction, Coats…) in A to Z order; food stays
   // in use-first order. Sections show only when nothing is being searched or filtered.
   const sections = useMemo(() => {
-    if (!place || !items || isUseUpPlace(place.type) || filter.trim() || category || reading) return null;
+    if (!place || !items || isUseUpPlace(place.type) || filter.trim() || category || reading || stars) return null;
     const cats = items.map((i) => categoryLabel(i.category) ?? "").filter(Boolean);
     const kinds = new Set(cats).size;
     // Headings only pay for themselves once each has a few things under it; a small shelf stays one grid.
     if (kinds < 2 || (items.length <= 20 && items.length / kinds < 3)) return null;
     return groupByCategory(items, (i) => ({ name: i.productName, detail: i.brand ?? "", category: categoryLabel(i.category) ?? "Other" }), looksLikeBooks(cats));
-  }, [place, items, filter, category, reading]);
+  }, [place, items, filter, category, reading, stars]);
 
   // Covers for the boxes inside this place: one query for a few things from each. Reloaded when a
   // box is added, renamed or gets more things (its count changes).
@@ -316,8 +318,10 @@ function Place({ me }: { me: string }) {
   const grid = keep && view === "grid";
   const lentHere = (items ?? []).filter((i) => i.lentTo).length;
   const count = items?.length ?? 0;
-  const filtering = filter.trim() !== "" || category !== null || colour !== null || reading !== null;
+  const filtering = filter.trim() !== "" || category !== null || colour !== null || reading !== null || stars !== null;
   const readingCounts = READING.map((r) => ({ ...r, n: (items ?? []).filter((i) => i.details?.reading === r.value).length })).filter((r) => r.n > 0);
+  // Star ratings people have given, best first, so a big shelf can show "just my 5-star books".
+  const starCounts = [5, 4, 3, 2, 1].map((v) => ({ v, n: (items ?? []).filter((i) => i.details?.rating === v).length })).filter((r) => r.n > 0);
   const isWineRack = place.type === "wine";
   // A plain box or shelf takes its details from the place it's in: a shelf in the bookshelf holds books.
   const fieldType = parent && (place.type === "box" || place.type === "other") ? parent.type : place.type;
@@ -505,14 +509,15 @@ function Place({ me }: { me: string }) {
               <button
                 onClick={() => {
                   setReading(null);
+                  setStars(null);
                   setCategory(null);
                 }}
-                aria-pressed={!reading && !category}
+                aria-pressed={!reading && !stars && !category}
                 className={`min-h-9 shrink-0 rounded-full border px-3.5 text-[13px] font-semibold transition ${
-                  !reading && !category ? "border-go bg-go text-on-go" : "border-line bg-card text-fg/80 hover:text-fg"
+                  !reading && !stars && !category ? "border-go bg-go text-on-go" : "border-line bg-card text-fg/80 hover:text-fg"
                 }`}
               >
-                All <span className={!reading && !category ? "opacity-80" : "text-mute"}>{count}</span>
+                All <span className={!reading && !stars && !category ? "opacity-80" : "text-mute"}>{count}</span>
               </button>
               {readingCounts.map((r) => {
                 const on = reading === r.value;
@@ -549,6 +554,32 @@ function Place({ me }: { me: string }) {
                   })}
                 </>
               ) : null}
+            </div>
+          ) : null}
+          {/* Star ratings get their own row, best first, so "just my 5-star books" is one tap on a big shelf. */}
+          {starCounts.length > 0 ? (
+            <div className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filter by rating">
+              <span className="mr-0.5 shrink-0 text-[13px] font-semibold text-mute">Rating</span>
+              {starCounts.map((r) => {
+                const on = stars === r.v;
+                return (
+                  <button
+                    key={r.v}
+                    onClick={() => setStars(on ? null : r.v)}
+                    aria-pressed={on}
+                    aria-label={`${r.v} star${r.v === 1 ? "" : "s"}, ${r.n} ${r.n === 1 ? "book" : "books"}`}
+                    className={`inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border px-3.5 text-[13px] font-semibold transition ${
+                      on ? "border-go bg-go text-on-go" : "border-line bg-card text-fg/80 hover:text-fg"
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-0.5">
+                      {r.v}
+                      <IconStar aria-hidden="true" className={`size-3.5 ${on ? "fill-current!" : "fill-[#e9b949]! stroke-[#c8962a]!"}`} />
+                    </span>
+                    <span className={on ? "opacity-80" : "text-mute"}>{r.n}</span>
+                  </button>
+                );
+              })}
             </div>
           ) : null}
         </div>
@@ -611,6 +642,7 @@ function Place({ me }: { me: string }) {
             Nothing matches{filter.trim() ? <> &ldquo;{filter.trim()}&rdquo;</> : null}
             {category ? ` in ${category}` : ""}
             {reading ? ` marked ${READING.find((r) => r.value === reading)!.label.toLowerCase()}` : ""}
+            {stars ? ` rated ${stars} star${stars === 1 ? "" : "s"}` : ""}
             {colour ? ` in ${colour === "none" ? "bottles with no colour" : colour === "rose" ? "rosé" : colour}` : ""}.
           </span>
         </p>

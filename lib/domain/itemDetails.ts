@@ -54,7 +54,9 @@ export function fromRow(raw: unknown): ItemDetails {
   if (typeof r.isbn === "string") out.isbn = r.isbn;
   if (typeof r.cover_id === "number" && r.cover_id > 0) out.coverId = r.cover_id;
   if (isReading(r.reading)) out.reading = r.reading;
-  if (typeof r.rating === "number" && [1, 2, 3, 4, 5].includes(r.rating)) out.rating = r.rating as ItemDetails["rating"];
+  // The database also allows "4" as text (the demo account's books are stored that way).
+  const rating = typeof r.rating === "string" ? Number(r.rating) : r.rating;
+  if (typeof rating === "number" && [1, 2, 3, 4, 5].includes(rating)) out.rating = rating as ItemDetails["rating"];
   if (isReadAgain(r.read_again)) out.readAgain = r.read_again;
   if (typeof r.review === "string" && r.review) out.review = r.review;
   if (typeof r.started_on === "string" && DATE.test(r.started_on)) out.startedOn = r.started_on;
