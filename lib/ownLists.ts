@@ -124,6 +124,14 @@ export async function addEntry(
   if (error) throw error;
 }
 
+/** Adds a whole pasted list in one go, one entry per thing. */
+export async function addEntries(listId: string, texts: string[]): Promise<void> {
+  const rows = texts.map((t) => ({ list_id: listId, text: t.trim().slice(0, 200) })).filter((r) => r.text);
+  if (rows.length === 0) return;
+  const { error } = await supabase().from("list_entries").insert(rows);
+  if (error) throw error;
+}
+
 /** Repeating jobs on every list you can see, for the Season page. Empty until the database has them. */
 export async function loadRepeatingJobs(): Promise<(ListEntry & { listTitle: string })[]> {
   const { data, error } = await supabase()

@@ -6,6 +6,9 @@ import type { Session } from "@supabase/supabase-js";
 import { AuthGate } from "@/components/AuthGate";
 import { AppShell, SectionLabel } from "@/components/AppShell";
 import { ShopOnlineLink } from "@/components/lists/ShopOnlineLink";
+import { PastedListSheet, takePastedList } from "@/components/lists/PastedList";
+import { parsePastedList } from "@/lib/domain/pastedList";
+import { aisleGroups } from "@/lib/domain/shopping";
 import { HouseholdLoading, PageHeader } from "@/components/common/PageHeader";
 import { useHousehold } from "@/lib/hooks/useHousehold";
 import { supabase } from "@/lib/supabase/client";
@@ -13,7 +16,7 @@ import { friendlyError } from "@/lib/supabase/errors";
 import { loadStockLines } from "@/lib/stock";
 import { loadSharedWithMe } from "@/lib/sharedPlaces";
 import { haveAlready, haveLine, type HaveAlready, type StockLine } from "@/lib/domain/haveAlready";
-import { addToList, loadList, putAway, removeFromList, setBought, setPlace } from "@/lib/shopping";
+import { addManyToList, addToList, loadList, putAway, removeFromList, setBought, setPlace } from "@/lib/shopping";
 import { splitList, type ShoppingItem } from "@/lib/domain/shopping";
 import { nestedOrder, countThings } from "@/lib/domain/places";
 import { formatQuantity } from "@/lib/domain/quantity";
@@ -34,6 +37,8 @@ function ShoppingList({ session }: { session: Session }) {
   const { current, places, placeById, names, error, setError } = useHousehold(session);
   const [items, setItems] = useState<ShoppingItem[] | null>(null);
   const [name, setName] = useState("");
+  /** A whole list that was pasted into the box, waiting to be checked before it goes on. */
+  const [pasted, setPasted] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastData | null>(null);
   /** What's already at home (or in a place shared with you), to check the list against. */
@@ -107,6 +112,12 @@ function ShoppingList({ session }: { session: Session }) {
     e.preventDefault();
     const n = name.trim();
     if (!n || !current) return;
+    // A list squashed onto one line ("FISH • Salmon • Cod") still gets split up.
+    if (parsePastedList(n).length >= 2) {
+      setPasted(n);
+      setName("");
+      return;
+    }
     await run("add", async () => {
       const added = await addToList(current.householdId, { name: n });
       setName("");
@@ -177,6 +188,10 @@ function ShoppingList({ session }: { session: Session }) {
           id="list-add"
           value={name}
           onChange={(e) => setName(e.target.value)}
+          onPaste={(e) => {
+            const list = takePastedList(e);
+            if (list) setPasted(list);
+          }}
           placeholder="Add something to buy"
           maxLength={120}
           autoComplete="off"
@@ -208,8 +223,11 @@ function ShoppingList({ session }: { session: Session }) {
                 {bought.length > 0 ? "That's everything. " : "Nothing to buy. "}Type it above, or tick <b className="text-fg">Add it to the shopping list</b> when you use something up.
               </EmptyNote>
             ) : (
-              <ul className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-card shadow-[var(--shadow-card)]">
-                {toBuy.map((i) => (
+              aisleGroups(toBuy).map((g) => (
+                <div key={g.aisle ?? ""} className="flex flex-col gap-1.5">
+                  {g.aisle ? <h3 className="mt-1 font-display text-[13px] font-bold tracking-wide text-mute uppercase">{g.aisle}</h3> : null}
+                  <ul className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-card shadow-[var(--shadow-card)]">
+                    {g.items.map((i) => (
                   <Row
                     key={i.id}
                     item={i}
@@ -223,7 +241,9 @@ function ShoppingList({ session }: { session: Session }) {
                     onPlace={(id) => run(i.id, () => setPlace(i.id, id))}
                   />
                 ))}
-              </ul>
+                  </ul>
+                </div>
+              ))
             )}
           </section>
 
@@ -265,6 +285,22 @@ function ShoppingList({ session }: { session: Session }) {
           ) : null}
         </>
       )}
+      <PastedListSheet
+        text={pasted}
+        onClose={() => setPasted(null)}
+        maxLength={120}
+        showAisles
+        listName="the shopping list"
+        onAdd={async (lines) => {
+          if (!current) return;
+          const already = toBuy.map((i) => i.name);
+          const added = await addManyToList(current.householdId, lines.map((l) => ({ name: l.text, category: l.aisle })), already);
+          setPasted(null);
+          const skipped = lines.length - added;
+          say(`Added ${added === 1 ? "1 thing" : `${added} things`}${skipped > 0 ? `. ${skipped} ${skipped === 1 ? "was" : "were"} on the list already` : ""}`);
+          refresh();
+        }}
+      />
       <Toast toast={toast} onDone={() => setToast(null)} />
     </AppShell>
   );

@@ -13,7 +13,7 @@ import { useHousehold } from "@/lib/hooks/useHousehold";
 import { useQueryParam } from "@/lib/hooks/useQueryParam";
 import { supabase } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/supabase/errors";
-import { addEntry, deleteList, loadEntries, loadList, loadPeople, removeEntries, setClaim, setDone, setListPeople, updateEntry, updateList } from "@/lib/ownLists";
+import { addEntries, addEntry, deleteList, loadEntries, loadList, loadPeople, removeEntries, setClaim, setDone, setListPeople, updateEntry, updateList } from "@/lib/ownLists";
 import { comesBack, jobState as stateOf, repeatLabel } from "@/lib/domain/jobs";
 import { deviceTimeZone, isSouthern } from "@/lib/domain/seasons";
 import { todayIso } from "@/lib/domain/dates";
@@ -29,6 +29,8 @@ import { IconBasket, IconCheck, IconGift, IconHouse, IconLink, IconLock, IconPeo
 import { loadMembers } from "@/lib/household";
 import { addToList } from "@/lib/shopping";
 import { ShopOnlineLink } from "@/components/lists/ShopOnlineLink";
+import { PastedListSheet, takePastedList } from "@/components/lists/PastedList";
+import { parsePastedList } from "@/lib/domain/pastedList";
 
 export default function MyListPage() {
   return <AuthGate>{(session) => <MyList session={session} />}</AuthGate>;
@@ -42,6 +44,8 @@ function MyList({ session }: { session: Session }) {
   const [list, setList] = useState<OwnList | null | undefined>(undefined);
   const [entries, setEntries] = useState<ListEntry[]>([]);
   const [text, setText] = useState("");
+  /** A whole list that was pasted into the box, waiting to be checked before it goes on. */
+  const [pasted, setPasted] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [settings, setSettings] = useState(false);
   const [people, setPeople] = useState<ListPerson[]>([]);
@@ -124,6 +128,12 @@ function MyList({ session }: { session: Session }) {
     e.preventDefault();
     const t = text.trim();
     if (!t || !list) return;
+    // A list squashed onto one line ("Milk • Eggs • Bread") still gets split up.
+    if (parsePastedList(t, { maxLength: 200 }).length >= 2) {
+      setPasted(t);
+      setText("");
+      return;
+    }
     await run("add", async () => {
       await addEntry(list.id, t);
       setText("");
@@ -289,6 +299,10 @@ function MyList({ session }: { session: Session }) {
           id="own-add"
           value={text}
           onChange={(e) => setText(e.target.value)}
+          onPaste={(e) => {
+            const pastedList = takePastedList(e);
+            if (pastedList) setPasted(pastedList);
+          }}
           placeholder={placeholder}
           maxLength={200}
           autoComplete="off"
@@ -446,6 +460,20 @@ function MyList({ session }: { session: Session }) {
           }}
         />
       ) : null}
+      <PastedListSheet
+        text={pasted}
+        onClose={() => setPasted(null)}
+        maxLength={200}
+        showAisles={false}
+        listName={list?.title ?? "this list"}
+        onAdd={async (lines) => {
+          if (!list) return;
+          await addEntries(list.id, lines.map((l) => l.text));
+          setPasted(null);
+          say(`Added ${lines.length === 1 ? "1 thing" : `${lines.length} things`}`);
+          refresh();
+        }}
+      />
       <Toast toast={toast} onDone={() => setToast(null)} />
     </AppShell>
   );

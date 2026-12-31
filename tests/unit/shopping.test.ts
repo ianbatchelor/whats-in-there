@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromStock, isAlreadyOnList, listPreview, splitList, type ShoppingItem } from "@/lib/domain/shopping";
+import { aisleGroups, fromStock, isAlreadyOnList, listPreview, splitList, type ShoppingItem } from "@/lib/domain/shopping";
 
 const row = (name: string, addedAt: string, boughtAt: string | null = null): ShoppingItem => ({
   id: name,
@@ -47,5 +47,21 @@ describe("shopping list", () => {
     expect(isAlreadyOnList({ code: "23505", message: "duplicate key" })).toBe(true);
     expect(isAlreadyOnList({ code: "42501", message: "permission denied" })).toBe(false);
     expect(isAlreadyOnList(null)).toBe(false);
+  });
+});
+
+describe("aisleGroups", () => {
+  const item = (name: string, category: string | null) =>
+    ({ id: name, name, brand: null, category, quantity: 1, unit: "item", locationId: null, addedBy: null, addedAt: "", boughtAt: null, boughtBy: null }) as const;
+  it("keeps one plain list when nothing has an aisle", () => {
+    expect(aisleGroups([item("Milk", null), item("Eggs", null)])).toEqual([{ aisle: null, items: [item("Milk", null), item("Eggs", null)] }]);
+  });
+  it("groups by aisle in the order they came, with the rest at the end", () => {
+    const groups = aisleGroups([item("Cod", "Fish"), item("Milk", null), item("Eggs", "Dairy"), item("Haddock", "fish")]);
+    expect(groups.map((g) => [g.aisle, g.items.map((i) => i.name)])).toEqual([
+      ["Fish", ["Cod", "Haddock"]],
+      ["Dairy", ["Eggs"]],
+      ["Anything else", ["Milk"]],
+    ]);
   });
 });
